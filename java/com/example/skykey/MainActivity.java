@@ -309,7 +309,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_key).setOnClickListener(v -> showKeyDialog());
         findViewById(R.id.btn_resize).setOnClickListener(v -> showResizeDialog());
         findViewById(R.id.btn_bg_color).setOnClickListener(v -> showBackgroundColorPicker());
-        findViewById(R.id.btn_metronome).setOnClickListener(v -> showSynthSettings());
+        findViewById(R.id.btn_synth).setOnClickListener(v -> showSynthSettings());
     }
 
     private void recordSidebarUi(View view) {
