@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#2C313A"
+    android:padding="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="合成器波形" android:textColor="#FFFFFF" android:textSize="18sp" />
+        <Spinner android:id="@+id/spinner_waveform" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:background="#4A5C70" />
+
+        <!-- 起音 (Attack) -->
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="起音时间 (Attack)" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="16dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <SeekBar android:id="@+id/seek_attack" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="5" />
+            <TextView android:id="@+id/tv_attack_val" android:layout_width="60dp" android:layout_height="wrap_content" android:text="0.05s" android:textColor="#FFFFFF" android:gravity="end" />
+        </LinearLayout>
+
+        <!-- 衰减 (Decay) -->
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="衰减时间 (Decay)" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="16dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <SeekBar android:id="@+id/seek_decay" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="30" android:progress="10" />
+            <TextView android:id="@+id/tv_decay_val" android:layout_width="60dp" android:layout_height="wrap_content" android:text="1.0s" android:textColor="#FFFFFF" android:gravity="end" />
+        </LinearLayout>
+
+        <!-- 失谐 (Detune) -->
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="厚度 / 失谐 (Detune)" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="16dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <SeekBar android:id="@+id/seek_detune" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="20" android:progress="0" />
+            <TextView android:id="@+id/tv_detune_val" android:layout_width="60dp" android:layout_height="wrap_content" android:text="0.0" android:textColor="#FFFFFF" android:gravity="end" />
+        </LinearLayout>
+
+        <!-- 颤音 (Vibrato) -->
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="颤音深度 (Vibrato)" android:textColor="#FFFFFF" android:textSize="16sp" android:layout_marginTop="16dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+            <SeekBar android:id="@+id/seek_vibrato" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="0" />
+            <TextView android:id="@+id/tv_vibrato_val" android:layout_width="60dp" android:layout_height="wrap_content" android:text="0%" android:textColor="#FFFFFF" android:gravity="end" />
+        </LinearLayout>
+
+        <Button android:id="@+id/btn_synth_ok" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="完成" android:textSize="18sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#2C313A">
+
+    <LinearLayout
+        android:id="@+id/keyboard_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <!-- 第一行 -->
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <View android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="C" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="D" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="E" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="F" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="G" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- 第二行 -->
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="A" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="B" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <View android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="C" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="D" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="E" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- 第三行 -->
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="F" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="G" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="A" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="40dp" android:layout_height="40dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="B" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+            <FrameLayout android:layout_width="64dp" android:layout_height="64dp" android:layout_margin="8dp" android:background="@drawable/bg_key">
+                <View android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="center" android:background="@drawable/shape_diamond" />
+                <View android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center" android:background="@drawable/shape_circle" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="C" android:textColor="#FF7F24" android:textSize="18sp" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/btn_menu"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|start"
+        android:layout_margin="16dp"
+        android:padding="8dp"
+        android:src="@drawable/ic_hamburger" />
+
+    <ScrollView
+        android:id="@+id/sidebar"
+        android:layout_width="90dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="end"
+        android:visibility="gone"
+        android:scrollbars="none"
+        android:background="#1A1A1A">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="8dp">
+            <LinearLayout android:id="@+id/btn_instrument" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_view" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="选择乐器" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/btn_key" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_sort_by_size" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="调性" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/btn_resize" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_zoom" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="调整大小" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/btn_bg_color" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_gallery" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="背景颜色" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+            <LinearLayout android:id="@+id/btn_metronome" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_recent_history" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="打开节拍器" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

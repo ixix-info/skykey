@@ -1,0 +1,41 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 1. 深色圆角背景 -->
+    <path
+        android:fillColor="#2C313A"
+        android:pathData="M24,0 h60 a24,24 0 0 1 24,24 v60 a24,24 0 0 1 -24,24 h-60 a24,24 0 0 1 -24,-24 v-60 a24,24 0 0 1 24,-24 z" />
+
+    <!-- 2. 橙色键盘底座 -->
+    <path
+        android:fillColor="#FF7F24"
+        android:pathData="M16,52 h76 v36 a8,8 0 0 1 -8,8 h-60 a8,8 0 0 1 -8,-8 z" />
+
+    <!-- 3. 白键之间的缝隙 -->
+    <path
+        android:fillColor="#2C313A"
+        android:pathData="M27,52 h2 v38 h-2 z M38,52 h2 v38 h-2 z M49,52 h2 v38 h-2 z M60,52 h2 v38 h-2 z M71,52 h2 v38 h-2 z M82,52 h2 v38 h-2 z" />
+
+    <!-- 4. 钢琴黑键 -->
+    <path
+        android:fillColor="#1A1A1A"
+        android:pathData="M24,52 h6 v22 h-6 z M35,52 h6 v22 h-6 z M57,52 h6 v22 h-6 z M68,52 h6 v22 h-6 z M79,52 h6 v22 h-6 z" />
+
+    <!-- 5. 柔化后的白色八分音符 -->
+    <!-- 符头 (倾斜的椭圆) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52,42 C52,34 64,30 70,36 C76,42 64,50 58,44 C54,41 52,44 52,42 Z" />
+    <!-- 符干 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,38 h4 v-24 h-4 z" />
+    <!-- 符尾 (变成圆润的 S 形钩子，彻底摆脱镰刀感) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M71,14 C82,14 90,22 90,32 C90,34 88,36 86,36 C84,36 82,34 82,32 C82,25 77,18 71,18 Z" />
+
+</vector>

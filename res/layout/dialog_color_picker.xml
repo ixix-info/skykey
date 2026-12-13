@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="#4A5C70">
+
+    <!-- 颜色预览块 -->
+    <View android:id="@+id/view_color_preview" 
+        android:layout_width="match_parent" 
+        android:layout_height="40dp" 
+        android:layout_marginBottom="12dp" 
+        android:background="#FF7F24"/>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="R (红)" android:textColor="#FFFFFF"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <SeekBar android:id="@+id/seek_r" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="255" android:progress="255"/>
+        <TextView android:id="@+id/tv_r" android:layout_width="50dp" android:layout_height="wrap_content" android:text="255" android:gravity="end" android:textColor="#FFFFFF" android:textSize="18sp"/>
+    </LinearLayout>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="G (绿)" android:textColor="#FFFFFF" android:layout_marginTop="8dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <SeekBar android:id="@+id/seek_g" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="255" android:progress="127"/>
+        <TextView android:id="@+id/tv_g" android:layout_width="50dp" android:layout_height="wrap_content" android:text="127" android:gravity="end" android:textColor="#FFFFFF" android:textSize="18sp"/>
+    </LinearLayout>
+
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="B (蓝)" android:textColor="#FFFFFF" android:layout_marginTop="8dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <SeekBar android:id="@+id/seek_b" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="255" android:progress="127"/>
+        <TextView android:id="@+id/tv_b" android:layout_width="50dp" android:layout_height="wrap_content" android:text="127" android:gravity="end" android:textColor="#FFFFFF" android:textSize="18sp"/>
+    </LinearLayout>
+</LinearLayout>

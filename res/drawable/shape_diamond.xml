@@ -1,0 +1,9 @@
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:angle="45"
+    android:pivotX="50%"
+    android:pivotY="50%">
+    <shape android:shape="rectangle">
+        <stroke android:width="2dp" android:color="#FF7F24" />
+        <solid android:color="#00000000" />
+    </shape>
+</rotate>

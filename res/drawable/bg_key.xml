@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <!-- 使用半透明的白色作为遮罩，透出底色 -->
+    <solid android:color="#33FFFFFF" />
+    <corners android:radius="8dp" />
+</shape>
