@@ -1,0 +1,39 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: # 允许手动点击触发
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Java 环境
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 安装构建依赖 (aapt2, build-tools 等)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt android-sdk-build-tools zip wget
+          # 下载 android.jar
+          mkdir -p ~/android-sdk
+          wget -q -O ~/android-sdk/android.jar https://mirrors.aliyun.com/android.googlesource.com/prebuilts/sdk/31/system/android.jar
+
+      - name: 赋予脚本执行权限并编译
+        run: |
+          chmod +x build.sh
+          # 由于云端环境变量和路径可能不同，这里直接跑你的脚本
+          ./build.sh
+
+      - name: 上传编译好的 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyKey-APK
+          path: build/skykey-signed.apk
