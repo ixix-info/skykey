@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
-        uses: actions/checkout@v5  # 升级到 v5
+        uses: actions/checkout@v5
 
       - name: 设置 Java 环境
-        uses: actions/setup-java@v5  # 升级到 v5
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -21,8 +21,9 @@ jobs:
       - name: 安装构建依赖
         run: |
           sudo apt-get update
-          # 安装基础构建工具和 Android SDK 工具
-          sudo apt-get install -y aapt zipalign apksigner zip wget openjdk-17-jdk
+          # 关键：加入 android-sdk-build-tools 和 d8，防止后续找不到 d8 命令
+          sudo apt-get install -y aapt zipalign apksigner zip wget openjdk-17-jdk android-sdk-build-tools d8 || echo "部分包安装失败，尝试继续..."
+          
           # 下载 android.jar
           mkdir -p ~/android-sdk
           wget -q -O ~/android-sdk/android.jar https://mirrors.aliyun.com/android.googlesource.com/prebuilts/sdk/31/system/android.jar
@@ -34,17 +35,16 @@ jobs:
           which zipalign || echo "zipalign not found"
           which javac
           which keytool
-          which d8 || echo "d8 not found"
+          which d8 || echo "d8 not found"  # 如果这里打印 not found，说明系统真没有
           ls -lh ~/android-sdk/android.jar
 
       - name: 赋予脚本执行权限并编译
         run: |
-          # 关键修复：确保 build.sh 有执行权限
           chmod +x build.sh
           ./build.sh
 
       - name: 上传编译好的 APK
-        uses: actions/upload-artifact@v4  # 这个暂时不用动
+        uses: actions/upload-artifact@v4
         with:
           name: SkyKey-APK
           path: build/skykey-signed.apk
