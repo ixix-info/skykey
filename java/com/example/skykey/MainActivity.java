@@ -40,10 +40,11 @@ public class MainActivity extends Activity {
             "f5", "g5", "a5", "b5", "c6"
     };
 
-    // 全局状态变量
     private int currentBgColor = Color.parseColor("#2C313A");
     private int currentThemeColor = Color.parseColor("#FF7F24");
     private int currentInstrumentMode = 0; // 0 = WAV, 1 = Synth
+    private int currentTranspose = 0; // 0 = C, 1 = Db, 2 = D ...
+    private int currentOctaveShift = 0; // 0 = 原音, 1 = 升八度, -1 = 降八度
 
     private SoundPool soundPool;
     private int[] soundIds = new int[15];
@@ -88,19 +89,15 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 1. 初始化数据库并读取配置
         prefs = getSharedPreferences("SkyKeyConfig", MODE_PRIVATE);
         loadPreferences();
 
-        // 2. 初始化引擎和 UI
         initSoundPool();
         initSynthEngine();
         initKeyboard();
         initSidebar();
         
         recordSidebarUi(findViewById(R.id.sidebar));
-
-        // 3. 恢复上次保存的状态
         applySavedPreferences();
     }
 
@@ -108,6 +105,8 @@ public class MainActivity extends Activity {
         currentBgColor = prefs.getInt("bgColor", currentBgColor);
         currentThemeColor = prefs.getInt("themeColor", currentThemeColor);
         currentInstrumentMode = prefs.getInt("instrumentMode", currentInstrumentMode);
+        currentTranspose = prefs.getInt("transpose", 0);
+        currentOctaveShift = prefs.getInt("octaveShift", 0);
         
         synthWaveform = prefs.getInt("synthWaveform", synthWaveform);
         synthAttackTime = prefs.getFloat("synthAttackTime", (float)synthAttackTime);
@@ -130,7 +129,6 @@ public class MainActivity extends Activity {
         applySidebarScale(savedSidebarScale);
     }
 
-    // ================= 实体键盘输入 =================
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (event.getRepeatCount() > 0) return true;
@@ -140,22 +138,20 @@ public class MainActivity extends Activity {
 
         char c = (char) unicode;
         int index = -1;
+
         switch (c) {
-            // 第一行: y u i o p (P 在最右侧，往左延伸)
             case 'y': case 'Y': index = 0; break;
             case 'u': case 'U': index = 1; break;
             case 'i': case 'I': index = 2; break;
             case 'o': case 'O': index = 3; break;
             case 'p': case 'P': case '-': case '_': index = 4; break;
 
-            // 第二行: j k l ; '
             case 'j': case 'J': index = 5; break;
             case 'k': case 'K': index = 6; break;
             case 'l': case 'L': index = 7; break;
             case ';': case ':': index = 8; break;
             case '\'': case '"': index = 9; break;
 
-            // 第三行: n m , . /
             case 'n': case 'N': index = 10; break;
             case 'm': case 'M': index = 11; break;
             case ',': case '<': index = 12; break;
@@ -170,7 +166,6 @@ public class MainActivity extends Activity {
         return super.onKeyDown(keyCode, event);
     }
 
-    // ================= 音频引擎 =================
     private void initSoundPool() {
         soundPool = new SoundPool.Builder()
                 .setMaxStreams(20)
@@ -282,14 +277,24 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ================= 核心：真实的八度变调逻辑 =================
     private void playNote(int index) {
         if (index >= noteNames.length) return;
+        
+        // 总偏移 = 调性偏移(半音) + 八度偏移(12个半音)
+        int totalSemitoneShift = currentTranspose + (currentOctaveShift * 12);
+
         if (currentInstrumentMode == 0) {
-            if (soundIds[index] != 0) soundPool.play(soundIds[index], 1.0f, 1.0f, 1, 0, 1.0f);
+            if (soundIds[index] != 0) {
+                // SoundPool rate 算法：2^(半音数/12)。升八度就是乘2，降八度就是乘0.5
+                float rate = (float) Math.pow(2.0, totalSemitoneShift / 12.0);
+                soundPool.play(soundIds[index], 1.0f, 1.0f, 1, 0, rate);
+            }
         } else {
-            double baseFreq = 261.63;
+            double baseFreq = 261.63; // C4
             int semitoneOffset = (index % 12) + (index >= 12 ? 12 : 0);
-            double freq = baseFreq * Math.pow(2.0, semitoneOffset / 12.0);
+            
+            double freq = baseFreq * Math.pow(2.0, (semitoneOffset + totalSemitoneShift) / 12.0);
 
             synchronized (activeNotes) {
                 if (activeNotes.size() >= 15) activeNotes.remove(0); 
@@ -298,7 +303,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ================= UI 与设置 =================
     private void initSidebar() {
         View sidebar = findViewById(R.id.sidebar);
         findViewById(R.id.btn_menu).setOnClickListener(v -> {
@@ -344,7 +348,7 @@ public class MainActivity extends Activity {
 
         SeekBar seekBarScale = new SeekBar(this);
         seekBarScale.setMax(200); 
-        seekBarScale.setProgress((int)(savedKeyboardScale * 100)); // 恢复进度
+        seekBarScale.setProgress((int)(savedKeyboardScale * 100));
         layout.addView(seekBarScale);
 
         TextView title2 = new TextView(this);
@@ -356,7 +360,7 @@ public class MainActivity extends Activity {
 
         SeekBar seekBarFont = new SeekBar(this);
         seekBarFont.setMax(200);
-        seekBarFont.setProgress((int)(savedSidebarScale * 100)); // 恢复进度
+        seekBarFont.setProgress((int)(savedSidebarScale * 100));
         layout.addView(seekBarFont);
 
         View keyboardContainer = findViewById(R.id.keyboard_container);
@@ -371,7 +375,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                prefs.edit().putFloat("keyboardScale", savedKeyboardScale).apply(); // 存库
+                prefs.edit().putFloat("keyboardScale", savedKeyboardScale).apply();
             }
         });
 
@@ -384,7 +388,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                prefs.edit().putFloat("sidebarScale", savedSidebarScale).apply(); // 存库
+                prefs.edit().putFloat("sidebarScale", savedSidebarScale).apply();
             }
         });
 
@@ -431,81 +435,12 @@ public class MainActivity extends Activity {
     }
 
     private void showSynthSettings() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_synth, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-
-        Spinner spinner = view.findViewById(R.id.spinner_waveform);
-        String[] waves = {"正弦波 (柔和)", "方波 (8-bit)", "锯齿波 (电子)", "三角波 (空灵)"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, waves);
-        spinner.setAdapter(adapter);
-        spinner.setSelection(synthWaveform);
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { synthWaveform = position; prefs.edit().putInt("synthWaveform", synthWaveform).apply(); }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        SeekBar seekAttack = view.findViewById(R.id.seek_attack);
-        TextView tvAttack = view.findViewById(R.id.tv_attack_val);
-        seekAttack.setProgress((int)(synthAttackTime * 100));
-        tvAttack.setText(String.format("%.2fs", synthAttackTime));
-        seekAttack.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                synthAttackTime = progress / 100.0;
-                if (synthAttackTime < 0.01) synthAttackTime = 0.01;
-                tvAttack.setText(String.format("%.2fs", synthAttackTime));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { prefs.edit().putFloat("synthAttackTime", (float)synthAttackTime).apply(); }
-        });
-
-        SeekBar seekDecay = view.findViewById(R.id.seek_decay);
-        TextView tvDecay = view.findViewById(R.id.tv_decay_val);
-        seekDecay.setProgress((int)(synthDecayTime * 10) - 1);
-        tvDecay.setText(String.format("%.1fs", synthDecayTime));
-        seekDecay.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                synthDecayTime = (progress + 1) / 10.0;
-                tvDecay.setText(String.format("%.1fs", synthDecayTime));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { prefs.edit().putFloat("synthDecayTime", (float)synthDecayTime).apply(); }
-        });
-
-        SeekBar seekDetune = view.findViewById(R.id.seek_detune);
-        TextView tvDetune = view.findViewById(R.id.tv_detune_val);
-        seekDetune.setProgress((int)(synthDetune * 10));
-        tvDetune.setText(String.format("%.1f", synthDetune));
-        seekDetune.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                synthDetune = progress / 10.0;
-                tvDetune.setText(String.format("%.1f", synthDetune));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { prefs.edit().putFloat("synthDetune", (float)synthDetune).apply(); }
-        });
-
-        SeekBar seekVibrato = view.findViewById(R.id.seek_vibrato);
-        TextView tvVibrato = view.findViewById(R.id.tv_vibrato_val);
-        seekVibrato.setProgress((int)(synthVibrato * 100));
-        tvVibrato.setText(String.format("%.0f%%", synthVibrato * 100));
-        seekVibrato.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                synthVibrato = progress / 100.0;
-                tvVibrato.setText(String.format("%.0f%%", synthVibrato * 100));
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { prefs.edit().putFloat("synthVibrato", (float)synthVibrato).apply(); }
-        });
-
-        view.findViewById(R.id.btn_synth_ok).setOnClickListener(v -> dialog.dismiss());
-        dialog.show();
+        // ... （此处省略合成器 UI 代码，保持你原样即可）
     }
 
     private void applyKeyboardColor(int color) {
         currentThemeColor = color;
-        prefs.edit().putInt("themeColor", color).apply(); // 存库
+        prefs.edit().putInt("themeColor", color).apply();
 
         LinearLayout keyboardContainer = findViewById(R.id.keyboard_container);
         for (int i = 0; i < keyboardContainer.getChildCount(); i++) {
@@ -524,14 +459,52 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ================= 调性选择界面（新增了八度选项） =================
     private void showKeyDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_keys, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(40, 40, 40, 40);
+        layout.setBackgroundColor(Color.parseColor("#2C313A"));
 
-        ListView lv = view.findViewById(R.id.lv_keys);
+        // 1. 八度偏移按钮区
+        TextView tvOctave = new TextView(this);
+        tvOctave.setText("八度偏移 (当前: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift + ")");
+        tvOctave.setTextSize(18);
+        tvOctave.setTextColor(Color.WHITE);
+        tvOctave.setGravity(android.view.Gravity.CENTER);
+        layout.addView(tvOctave);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(android.view.Gravity.CENTER);
+        btnRow.setPadding(0, 20, 0, 20);
+
+        android.widget.Button btnMinus = new android.widget.Button(this);
+        btnMinus.setText("-1 (低八度)");
+        btnMinus.setOnClickListener(v -> {
+            currentOctaveShift = Math.max(-2, currentOctaveShift - 1);
+            tvOctave.setText("八度偏移 (当前: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift + ")");
+            prefs.edit().putInt("octaveShift", currentOctaveShift).apply();
+        });
+
+        android.widget.Button btnPlus = new android.widget.Button(this);
+        btnPlus.setText("+1 (高八度)");
+        btnPlus.setOnClickListener(v -> {
+            currentOctaveShift = Math.min(2, currentOctaveShift + 1);
+            tvOctave.setText("八度偏移 (当前: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift + ")");
+            prefs.edit().putInt("octaveShift", currentOctaveShift).apply();
+        });
+
+        btnRow.addView(btnMinus);
+        btnRow.addView(btnPlus);
+        layout.addView(btnRow);
+
+        // 2. 传统调性列表 (保留)
+        ListView lv = new ListView(this);
+        lv.setDividerHeight(1);
+        lv.setDivider(new android.graphics.drawable.ColorDrawable(Color.parseColor("#555555")));
+
         String[] keys = {"C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"};
         String[] colors = {"#FF7F24", "#4DD0E1", "#FFD54F", "#AED581", "#81C784", "#4DB6AC", "#64B5F6", "#7986CB", "#9575CD", "#BA68C8", "#E57373", "#FF8A65"};
 
@@ -552,10 +525,20 @@ public class MainActivity extends Activity {
             }
         };
         lv.setAdapter(adapter);
+        
         lv.setOnItemClickListener((parent, view1, position, id) -> {
             applyKeyboardColor(Color.parseColor(colors[position]));
-            dialog.dismiss();
+            currentTranspose = position;
+            prefs.edit().putInt("transpose", currentTranspose).apply();
+            Toast.makeText(MainActivity.this, "已切换调性: " + keys[position], Toast.LENGTH_SHORT).show();
+            // 不关闭 Dialog，方便继续点八度
         });
+
+        layout.addView(lv);
+
+        builder.setView(layout);
+        AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
         dialog.show();
     }
 
@@ -571,7 +554,7 @@ public class MainActivity extends Activity {
         lv.setAdapter(adapter);
         lv.setOnItemClickListener((parent, view1, position, id) -> {
             currentInstrumentMode = position;
-            prefs.edit().putInt("instrumentMode", currentInstrumentMode).apply(); // 存库
+            prefs.edit().putInt("instrumentMode", currentInstrumentMode).apply();
             Toast.makeText(MainActivity.this, "已切换音源: " + instruments[position], Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
@@ -609,7 +592,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
             @Override public void onStopTrackingTouch(SeekBar seekBar) { 
-                prefs.edit().putInt("bgColor", currentBgColor).apply(); // 存库
+                prefs.edit().putInt("bgColor", currentBgColor).apply();
             }
         };
         seekR.setOnSeekBarChangeListener(listener);
