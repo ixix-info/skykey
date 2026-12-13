@@ -11,7 +11,8 @@ MISSING_DEPS=0
 
 check_cmd() {
     if ! command -v $1 >/dev/null 2>&1; then
-        echo "❌ 缺少命令: $1 -> 请运行: pkg install $2"
+        echo "❌ 缺少命令: $1"
+        echo "   -> 云端请检查 Android SDK build-tools 路径；Termux 请运行: pkg install $2"
         MISSING_DEPS=1
     fi
 }

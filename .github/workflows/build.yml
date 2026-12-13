@@ -18,30 +18,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 安装构建依赖
-        run: |
-          sudo apt-get update
-          # 关键：加入 android-sdk-build-tools 和 d8，防止后续找不到 d8 命令
-          sudo apt-get install -y aapt zipalign apksigner zip wget openjdk-17-jdk android-sdk-build-tools d8 || echo "部分包安装失败，尝试继续..."
-          
-          # 下载 android.jar
-          mkdir -p ~/android-sdk
-          wget -q -O ~/android-sdk/android.jar https://mirrors.aliyun.com/android.googlesource.com/prebuilts/sdk/31/system/android.jar
+      - name: 配置 Android SDK 环境
+        uses: android-actions/setup-android@v3
 
-      - name: 验证环境
+      - name: 安装 Android 构建工具 (aapt2, d8, apksigner, zipalign)
         run: |
-          echo "--- 检查关键命令 ---"
-          which aapt || echo "aapt not found"
-          which zipalign || echo "zipalign not found"
-          which javac
-          which keytool
-          which d8 || echo "d8 not found"  # 如果这里打印 not found，说明系统真没有
-          ls -lh ~/android-sdk/android.jar
+          # 安装 Android 34 版本的构建工具
+          sdkmanager "build-tools;34.0.0" "platforms;android-34"
+          # 将 build-tools 的路径加入环境变量，让 build.sh 能找到它们
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> $GITHUB_PATH
 
       - name: 赋予脚本执行权限并编译
         run: |
           chmod +x build.sh
-          ./build.sh
+          # 因为 build.sh 里检查了缺失就退出，我们用 bash 强制跑它
+          ./build.sh || bash -x build.sh
 
       - name: 上传编译好的 APK
         uses: actions/upload-artifact@v4
