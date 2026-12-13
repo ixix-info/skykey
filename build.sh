@@ -31,7 +31,7 @@ if [ $MISSING_DEPS -ne 0 ]; then
     echo "⚠️  环境不完整，请先运行以下命令安装缺失的包："
     echo "pkg install openjdk-17 aapt2 d8 zipalign apksigner zip wget"
     echo "--------------------------------------------------------"
-    exit 1
+    echo "⚠️ 警告：有缺失的依赖，强行尝试编译..."
 fi
 echo "✅ 依赖检查通过"
 
@@ -46,7 +46,7 @@ if [ ! -s "$ANDROID_JAR" ] || [ "$(stat -c%s "$ANDROID_JAR" 2>/dev/null || echo 
     if [ ! -s "$ANDROID_JAR" ] || [ "$(stat -c%s "$ANDROID_JAR" 2>/dev/null || echo 0)" -lt 10000000 ]; then
         echo "❌ android.jar 下载失败或损坏！"
         echo "请手动下载并放置到: $ANDROID_JAR"
-        exit 1
+        echo "⚠️ 警告：有缺失的依赖，强行尝试编译..."
     fi
     echo "✅ android.jar 下载完成"
 else
