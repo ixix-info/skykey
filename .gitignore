@@ -1,17 +1,10 @@
-# 编译生成的目录
 build/
 bin/
 gen/
-
-# 编译出的安装包
 *.apk
 *.apk.idsig
-
-# 本地环境配置
+*.keystore
+*.jks
 .idea/
 .gradle/
 local.properties
-
-# 签名文件（千万别传到公开仓库）
-*.keystore
-*.jks
