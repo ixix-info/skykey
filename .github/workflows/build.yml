@@ -3,37 +3,48 @@ name: Build APK
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # 允许手动点击触发
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5  # 升级到 v5
 
       - name: 设置 Java 环境
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5  # 升级到 v5
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 安装构建依赖 (aapt2, build-tools 等)
+      - name: 安装构建依赖
         run: |
           sudo apt-get update
-          sudo apt-get install -y aapt android-sdk-build-tools zip wget
+          # 安装基础构建工具和 Android SDK 工具
+          sudo apt-get install -y aapt zipalign apksigner zip wget openjdk-17-jdk
           # 下载 android.jar
           mkdir -p ~/android-sdk
           wget -q -O ~/android-sdk/android.jar https://mirrors.aliyun.com/android.googlesource.com/prebuilts/sdk/31/system/android.jar
 
+      - name: 验证环境
+        run: |
+          echo "--- 检查关键命令 ---"
+          which aapt || echo "aapt not found"
+          which zipalign || echo "zipalign not found"
+          which javac
+          which keytool
+          which d8 || echo "d8 not found"
+          ls -lh ~/android-sdk/android.jar
+
       - name: 赋予脚本执行权限并编译
         run: |
+          # 关键修复：确保 build.sh 有执行权限
           chmod +x build.sh
-          # 由于云端环境变量和路径可能不同，这里直接跑你的脚本
           ./build.sh
 
       - name: 上传编译好的 APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4  # 这个暂时不用动
         with:
           name: SkyKey-APK
           path: build/skykey-signed.apk
