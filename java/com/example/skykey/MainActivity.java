@@ -139,19 +139,22 @@ public class MainActivity extends Activity {
         char c = (char) unicode;
         int index = -1;
 
-        switch (c) {
+                switch (c) {
+            // 第一行: Y U I O P
             case 'y': case 'Y': index = 0; break;
             case 'u': case 'U': index = 1; break;
             case 'i': case 'I': index = 2; break;
             case 'o': case 'O': index = 3; break;
-            case 'p': case 'P': case '-': case '_': index = 4; break;
+            case 'p': case 'P': index = 4; break;
 
-            case 'j': case 'J': index = 5; break;
-            case 'k': case 'K': index = 6; break;
-            case 'l': case 'L': index = 7; break;
-            case ';': case ':': index = 8; break;
-            case '\'': case '"': index = 9; break;
+            // 第二行: H J K L ;
+            case 'h': case 'H': index = 5; break;
+            case 'j': case 'J': index = 6; break;
+            case 'k': case 'K': index = 7; break;
+            case 'l': case 'L': index = 8; break;
+            case ';': case ':': index = 9; break;
 
+            // 第三行: N M , . /
             case 'n': case 'N': index = 10; break;
             case 'm': case 'M': index = 11; break;
             case ',': case '<': index = 12; break;
