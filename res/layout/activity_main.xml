@@ -129,6 +129,11 @@
                 <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_sort_by_size" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="合成器" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
             </LinearLayout>
-        </LinearLayout>
+        
+            <LinearLayout android:id="@+id/btn_metronome" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingTop="8dp" android:paddingBottom="8dp">
+                <ImageView android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/bg_sidebar_btn" android:padding="8dp" android:src="@android:drawable/ic_menu_recent_history" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="节拍器" android:textColor="#FFFFFF" android:textSize="12sp" android:layout_marginTop="4dp"/>
+            </LinearLayout>
+</LinearLayout>
     </ScrollView>
 </FrameLayout>
