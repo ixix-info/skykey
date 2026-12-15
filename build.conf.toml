@@ -1,0 +1,30 @@
+[app]
+name = "SkyKey"
+package = "com.example.skykey"
+
+[paths]
+source_dir = "java"
+res_dir = "res"
+manifest = "AndroidManifest.xml"
+build_dir = "build"
+output_apk = "build/skykey-signed.apk"
+
+[sdk]
+android_jar = "~/android-sdk/android.jar"
+android_jar_url = "https://mirrors.aliyun.com/android.googlesource.com/prebuilts/sdk/31/system/android.jar"
+
+[signing]
+keystore = "~/skykey.keystore"
+alias = "skykey"
+store_pass = "android"
+key_pass = "android"
+dname = "CN=SkyKey, OU=Dev, O=Dev, L=City, ST=State, C=CN"
+
+[build]
+verbose = false
+java_version = 8
+min_api = 21
+
+[dependencies]
+local_aars = []
+local_jars = []
