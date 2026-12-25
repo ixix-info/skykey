@@ -8,3 +8,4 @@ gen/
 .idea/
 .gradle/
 local.properties
+build.log

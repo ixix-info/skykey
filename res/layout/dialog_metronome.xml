@@ -1,100 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:orientation="vertical"
     android:background="#2C313A"
-    android:padding="20dp">
+    android:padding="12dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="节拍器"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:paddingBottom="4dp" />
+
+    <TextView
+        android:id="@+id/tv_metro_indicator"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="● ○ ○ ○"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        android:paddingBottom="4dp" />
+
+    <TextView
+        android:id="@+id/tv_metro_bpm"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="速度: 100 BPM"
+        android:textColor="#D0D6E0"
+        android:textSize="12sp" />
+
+    <SeekBar
+        android:id="@+id/seek_metro_bpm"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:maxHeight="28dp"
+        android:minHeight="28dp"
+        android:paddingLeft="6dp"
+        android:paddingRight="6dp"
+        android:splitTrack="false"
+        android:progressDrawable="@drawable/sb_track"
+        android:thumb="@drawable/sb_thumb" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="拍号 / 每小节拍数"
+        android:textColor="#D0D6E0"
+        android:textSize="11sp" />
+
+    <Spinner
+        android:id="@+id/spinner_metro_beats"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_marginTop="2dp"
+        android:background="#1E2228" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="音符单位 / 细分"
+        android:textColor="#D0D6E0"
+        android:textSize="11sp" />
+
+    <Spinner
+        android:id="@+id/spinner_metro_subdiv"
+        android:layout_width="match_parent"
+        android:layout_height="30dp"
+        android:layout_marginTop="2dp"
+        android:background="#1E2228" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="节拍器"
+        <Button
+            android:id="@+id/btn_metro_toggle"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:background="#4A5C70"
+            android:text="开始"
             android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:gravity="center"
-            android:paddingBottom="8dp" />
+            android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/tv_metro_indicator"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="● ○ ○ ○"
+        <Button
+            android:id="@+id/btn_metro_close"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:minHeight="0dp"
+            android:padding="0dp"
+            android:background="#3A4250"
+            android:text="关闭面板"
             android:textColor="#FFFFFF"
-            android:textSize="24sp"
-            android:gravity="center"
-            android:paddingTop="4dp"
-            android:paddingBottom="12dp" />
-
-        <TextView
-            android:id="@+id/tv_metro_bpm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="速度: 100 BPM"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp" />
-
-        <SeekBar
-            android:id="@+id/seek_metro_bpm"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="200"
-            android:progress="60" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="拍号 / 每小节拍数"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:layout_marginTop="12dp" />
-
-        <Spinner
-            android:id="@+id/spinner_metro_beats"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="4dp"
-            android:background="#4A5C70" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="音符单位 / 细分"
-            android:textColor="#FFFFFF"
-            android:textSize="16sp"
-            android:layout_marginTop="12dp" />
-
-        <Spinner
-            android:id="@+id/spinner_metro_subdiv"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="4dp"
-            android:background="#4A5C70" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="20dp">
-
-            <Button
-                android:id="@+id/btn_metro_toggle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="开始" />
-
-            <Button
-                android:id="@+id/btn_metro_close"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="12dp"
-                android:text="关闭面板" />
-        </LinearLayout>
+            android:textSize="13sp" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>

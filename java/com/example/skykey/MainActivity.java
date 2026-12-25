@@ -4,15 +4,39 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import java.io.InputStream;
+import java.io.FileOutputStream;
+import java.io.File;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.content.Intent;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.animation.ObjectAnimator;
+import android.view.MotionEvent;
+import android.view.Gravity;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.Typeface;
+import android.graphics.Rect;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.media.MediaPlayer;
+import android.view.Surface;
+import android.graphics.SurfaceTexture;
+import android.view.TextureView;
 import android.media.SoundPool;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -21,6 +45,8 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -41,7 +67,21 @@ public class MainActivity extends Activity {
             "f5", "g5", "a5", "b5", "c6"
     };
 
+    private static final int REQ_PICK_BG_IMAGE = 1001;
+    private static final int REQ_PICK_BG_VIDEO = 1002;
     private int currentBgColor = Color.parseColor("#2C313A");
+    private Bitmap cachedBgBitmap;
+    private String cachedBgPath;
+    private TextView bgMediaStatusView;
+    private Button btnSwitchBgMedia;
+    private int bgMediaType = 0; // 0=none,1=image,2=video
+    private MediaPlayer bgVideoPlayer;
+    private String bgVideoPath;
+    private int videoW = 0;
+    private int videoH = 0;
+    private TextView bgVideoStatusView;
+    private int currentKeyBgColor = Color.parseColor("#525F6E");
+    private int currentNoteListBgColor = Color.parseColor("#1E2228");
     private int currentThemeColor = Color.parseColor("#FF7F24");
     private int currentInstrumentMode = 0; // 0 = WAV, 1 = Synth
     private int currentTranspose = 0;      // 半音移调 0..11
@@ -79,6 +119,11 @@ public class MainActivity extends Activity {
 
     // 侧边栏原始尺寸记录
     private int sidebarBaseWidth = 0;
+    private int subSidebarBaseWidth = 0;
+    private View subSidebarKey;
+    private LinearLayout layoutKeyList;
+    private TextView tvOctShift;
+    private final Map<View, int[]> sidebarSizes = new HashMap<>();
     private Map<TextView, Float> sidebarTexts = new HashMap<>();
     private Map<ImageView, int[]> sidebarIcons = new HashMap<>();
     private Map<View, int[]> sidebarPaddings = new HashMap<>();
@@ -108,12 +153,24 @@ public class MainActivity extends Activity {
         initKeyboard();
         initSidebar();
 
+        subSidebarKey = findViewById(R.id.sub_sidebar_key);
+        layoutKeyList = findViewById(R.id.layout_key_list);
+        tvOctShift = findViewById(R.id.tv_oct_shift);
+        setupSubKeySidebar();
+
         recordSidebarUi(findViewById(R.id.sidebar));
+        recordSidebarUi(subSidebarKey);
         applySavedPreferences();
+    }
+
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
     private void loadPreferences() {
         currentBgColor = prefs.getInt("bgColor", currentBgColor);
+        currentKeyBgColor = prefs.getInt("keyBgColor", currentKeyBgColor);
+        currentNoteListBgColor = prefs.getInt("noteListBgColor", currentNoteListBgColor);
         currentThemeColor = prefs.getInt("themeColor", currentThemeColor);
         currentInstrumentMode = prefs.getInt("instrumentMode", currentInstrumentMode);
         currentTranspose = prefs.getInt("transpose", 0);
@@ -131,17 +188,84 @@ public class MainActivity extends Activity {
         metronomeBpm = prefs.getInt("metroBpm", metronomeBpm);
         metronomeBeatsPerBar = prefs.getInt("metroBeats", metronomeBeatsPerBar);
         metronomeSubdivision = prefs.getInt("metroSub", metronomeSubdivision);
+
+        bgMediaType = prefs.getInt("bgMediaType", 0);
+        if (bgMediaType == 0) {
+            if (getBgVideoFile().exists()) bgMediaType = 2;
+            else if (getBgImageFile().exists()) bgMediaType = 1;
+        }
     }
 
     private void applySavedPreferences() {
-        findViewById(R.id.main_root).setBackgroundColor(currentBgColor);
+        applyMainRootBackground();
         applyKeyboardColor(currentThemeColor);
+        applyKeyboardBgColor(currentKeyBgColor);
+        updateInstrumentSidebarLabel();
 
         View keyboardContainer = findViewById(R.id.keyboard_container);
         keyboardContainer.setScaleX(savedKeyboardScale);
         keyboardContainer.setScaleY(savedKeyboardScale);
 
         applySidebarScale(savedSidebarScale);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (ev.getAction() == MotionEvent.ACTION_DOWN && subSidebarKey != null
+                && subSidebarKey.getVisibility() == View.VISIBLE) {
+            Rect rect = new Rect();
+            subSidebarKey.getGlobalVisibleRect(rect);
+            if (!rect.contains((int) ev.getRawX(), (int) ev.getRawY())) {
+                subSidebarKey.setVisibility(View.GONE);
+            }
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        SharedPreferences p = getSharedPreferences("SkyKeyConfig", MODE_PRIVATE);
+        currentBgColor = p.getInt("bgColor", currentBgColor);
+        currentThemeColor = p.getInt("themeColor", currentThemeColor);
+        currentInstrumentMode = p.getInt("instrumentMode", currentInstrumentMode);
+        currentKeyBgColor = p.getInt("keyBgColor", currentKeyBgColor);
+        currentNoteListBgColor = p.getInt("noteListBgColor", currentNoteListBgColor);
+        currentTranspose = p.getInt("transpose", currentTranspose);
+        currentOctaveShift = p.getInt("octaveShift", currentOctaveShift);
+        savedKeyboardScale = p.getFloat("keyboardScale", savedKeyboardScale);
+        savedSidebarScale = p.getFloat("sidebarScale", savedSidebarScale);
+        bgMediaType = p.getInt("bgMediaType", bgMediaType);
+
+        applyMainRootBackground();
+        applyKeyboardColor(currentThemeColor);
+        applyKeyboardBgColor(currentKeyBgColor);
+        updateInstrumentSidebarLabel();
+        View keyboardContainer = findViewById(R.id.keyboard_container);
+        if (keyboardContainer != null) {
+            keyboardContainer.setScaleX(savedKeyboardScale);
+            keyboardContainer.setScaleY(savedKeyboardScale);
+        }
+        applySidebarScale(savedSidebarScale);
+        refreshSubKeyState();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK_BG_IMAGE && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            saveBgImageFromUri(data.getData());
+            bgMediaType = 1;
+            prefs.edit().putInt("bgMediaType", bgMediaType).apply();
+            applyMainRootBackground();
+            Toast.makeText(this, "已设置背景图片", Toast.LENGTH_SHORT).show();
+        } else if (requestCode == REQ_PICK_BG_VIDEO && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            saveBgVideoFromUri(data.getData());
+            bgMediaType = 2;
+            prefs.edit().putInt("bgMediaType", bgMediaType).apply();
+            applyMainRootBackground();
+            Toast.makeText(this, "已设置背景视频", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
@@ -152,6 +276,9 @@ public class MainActivity extends Activity {
             if (metronomeToggleBtn != null) metronomeToggleBtn.setText("开始");
             if (metronomeBeatView != null) metronomeBeatView.setText("已停止");
             updateMetronomeSidebarLabel();
+        }
+        if (bgVideoPlayer != null) {
+            try { if (bgVideoPlayer.isPlaying()) bgVideoPlayer.pause(); } catch (Exception ignored) {}
         }
     }
 
@@ -167,6 +294,7 @@ public class MainActivity extends Activity {
         if (soundPool != null) {
             soundPool.release();
         }
+        stopBgVideo();
     }
 
     // ================= 实体键盘真实键位 =================
@@ -444,6 +572,71 @@ public class MainActivity extends Activity {
         findViewById(R.id.btn_bg_color).setOnClickListener(v -> showBackgroundColorPicker());
         findViewById(R.id.btn_synth).setOnClickListener(v -> showSynthSettings());
         findViewById(R.id.btn_metronome).setOnClickListener(v -> showMetronomeDialog());
+        View btnArranger = findViewById(R.id.btn_arranger);
+        if (btnArranger != null) {
+            btnArranger.setOnClickListener(v -> startActivity(new android.content.Intent(this, ArrangerActivity.class)));
+        }
+    }
+
+    private void applyDarkSpinner(final Spinner spinner, String[] items) {
+        if (spinner == null) return;
+        ArrayAdapter<String> adapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, items) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView tv = (TextView) super.getView(position, convertView, parent);
+                tv.setTextColor(Color.WHITE);
+                tv.setTextSize(12);
+                tv.setPadding(dp(8), dp(4), dp(8), dp(4));
+                return tv;
+            }
+
+            @Override
+            public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView tv = (TextView) super.getDropDownView(position, convertView, parent);
+                tv.setTextColor(Color.WHITE);
+                tv.setTextSize(12);
+                tv.setBackgroundColor(Color.parseColor("#2C313A"));
+                tv.setPadding(dp(8), dp(8), dp(8), dp(8));
+                return tv;
+            }
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner.setAdapter(adapter);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#1E2228"));
+        bg.setCornerRadius(dp(3));
+        bg.setStroke(dp(1), Color.parseColor("#4A5C70"));
+        spinner.setBackground(bg);
+        spinner.setPopupBackgroundDrawable(new ColorDrawable(Color.parseColor("#2C313A")));
+    }
+
+    private void styleDarkButton(Button b) {
+        if (b == null) return;
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(13);
+        b.setAllCaps(false);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(8), 0, dp(8), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#4A5C70"));
+        bg.setCornerRadius(dp(3));
+        b.setBackground(bg);
+    }
+
+    private void fitDialogWidth(AlertDialog dialog, float ratio, int maxDp) {
+        if (dialog == null || dialog.getWindow() == null) return;
+        Window win = dialog.getWindow();
+        WindowManager.LayoutParams wlp = new WindowManager.LayoutParams();
+        wlp.copyFrom(win.getAttributes());
+        int screenW = getResources().getDisplayMetrics().widthPixels;
+        int targetW = Math.min((int) (screenW * ratio), dp(maxDp));
+        targetW = Math.max(dp(280), Math.min(screenW - dp(24), targetW));
+        wlp.width = targetW;
+        wlp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+        win.setAttributes(wlp);
     }
 
     // ================= 节拍器 UI =================
@@ -494,6 +687,9 @@ public class MainActivity extends Activity {
         Button btnToggle = view.findViewById(R.id.btn_metro_toggle);
         Button btnClose = view.findViewById(R.id.btn_metro_close);
 
+        styleDarkButton(btnToggle);
+        styleDarkButton(btnClose);
+
         metronomeBeatView = tvIndicator;
         metronomeToggleBtn = btnToggle;
 
@@ -516,11 +712,9 @@ public class MainActivity extends Activity {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
-        String[] beatLabels = {"2/4 (2 拍)", "3/4 (3 拍)", "4/4 (4 拍)", "6/8 (6 拍)"};
+        final String[] beatLabels = {"2/4 (2 拍)", "3/4 (3 拍)", "4/4 (4 拍)", "6/8 (6 拍)"};
         final int[] beatValues = {2, 3, 4, 6};
-        ArrayAdapter<String> beatAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, beatLabels);
-        spinnerBeats.setAdapter(beatAdapter);
+        applyDarkSpinner(spinnerBeats, beatLabels);
 
         int beatSel = 2;
         for (int i = 0; i < beatValues.length; i++) {
@@ -539,11 +733,9 @@ public class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        String[] subLabels = {"四分音符 (♩)", "八分音符 (♪)", "三连音 (♪³)", "十六分音符 (♬)"};
+        final String[] subLabels = {"四分音符 (♩)", "八分音符 (♪)", "三连音 (♪³)", "十六分音符 (♬)"};
         final int[] subValues = {1, 2, 3, 4};
-        ArrayAdapter<String> subAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_dropdown_item, subLabels);
-        spinnerSubdiv.setAdapter(subAdapter);
+        applyDarkSpinner(spinnerSubdiv, subLabels);
 
         int subSel = 0;
         for (int i = 0; i < subValues.length; i++) {
@@ -580,14 +772,21 @@ public class MainActivity extends Activity {
             updateMetronomeSidebarLabel();
         });
 
-        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
         dialog.show();
+        fitDialogWidth(dialog, 0.56f, 400);
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
         updateMetronomeSidebarLabel();
     }
 
     // ================= 侧边栏缩放 =================
     private void recordSidebarUi(View view) {
         if (view.getId() == R.id.sidebar) sidebarBaseWidth = view.getLayoutParams().width;
+        if (view.getId() == R.id.sub_sidebar_key) subSidebarBaseWidth = view.getLayoutParams().width;
+        if (view.getLayoutParams() != null
+                && view.getLayoutParams().width > 0
+                && view.getLayoutParams().height > 0) {
+            sidebarSizes.put(view, new int[]{view.getLayoutParams().width, view.getLayoutParams().height});
+        }
         if (view instanceof TextView) sidebarTexts.put((TextView) view, ((TextView) view).getTextSize());
         else if (view instanceof ImageView) sidebarIcons.put((ImageView) view, new int[]{view.getLayoutParams().width, view.getLayoutParams().height});
 
@@ -604,33 +803,44 @@ public class MainActivity extends Activity {
     }
 
     private void showResizeDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(60, 40, 60, 40);
+        layout.setPadding(dp(12), dp(12), dp(12), dp(10));
         layout.setBackgroundColor(Color.parseColor("#2C313A"));
 
-        TextView title1 = new TextView(this);
-        title1.setText("键盘大小 (整体缩放)");
-        title1.setTextSize(18);
-        title1.setTextColor(Color.WHITE);
-        layout.addView(title1);
+        TextView title = new TextView(this);
+        title.setText("调整大小");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(16);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setPadding(0, 0, 0, dp(6));
+        layout.addView(title);
+
+        final TextView tvKeyVal = new TextView(this);
+        tvKeyVal.setText("键盘大小: " + Math.round(savedKeyboardScale * 100) + "%");
+        tvKeyVal.setTextColor(Color.parseColor("#D0D6E0"));
+        tvKeyVal.setTextSize(12);
+        layout.addView(tvKeyVal);
 
         SeekBar seekBarScale = new SeekBar(this);
         seekBarScale.setMax(200);
         seekBarScale.setProgress((int) (savedKeyboardScale * 100));
+        seekBarScale.setProgressDrawable(getResources().getDrawable(R.drawable.sb_track));
+        seekBarScale.setThumb(getResources().getDrawable(R.drawable.sb_thumb));
         layout.addView(seekBarScale);
 
-        TextView title2 = new TextView(this);
-        title2.setText("侧边栏大小 (含间距与文字)");
-        title2.setTextSize(18);
-        title2.setTextColor(Color.WHITE);
-        title2.setPadding(0, 40, 0, 0);
-        layout.addView(title2);
+        final TextView tvSideVal = new TextView(this);
+        tvSideVal.setText("侧边栏大小: " + Math.round(savedSidebarScale * 100) + "%");
+        tvSideVal.setTextColor(Color.parseColor("#D0D6E0"));
+        tvSideVal.setTextSize(12);
+        tvSideVal.setPadding(0, dp(8), 0, 0);
+        layout.addView(tvSideVal);
 
         SeekBar seekBarFont = new SeekBar(this);
         seekBarFont.setMax(200);
         seekBarFont.setProgress((int) (savedSidebarScale * 100));
+        seekBarFont.setProgressDrawable(getResources().getDrawable(R.drawable.sb_track));
+        seekBarFont.setThumb(getResources().getDrawable(R.drawable.sb_thumb));
         layout.addView(seekBarFont);
 
         View keyboardContainer = findViewById(R.id.keyboard_container);
@@ -640,6 +850,7 @@ public class MainActivity extends Activity {
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (progress < 40) { seekBar.setProgress(40); return; }
                 savedKeyboardScale = progress / 100f;
+                tvKeyVal.setText("键盘大小: " + progress + "%");
                 keyboardContainer.setScaleX(savedKeyboardScale);
                 keyboardContainer.setScaleY(savedKeyboardScale);
             }
@@ -654,6 +865,7 @@ public class MainActivity extends Activity {
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (progress < 50) { seekBar.setProgress(50); return; }
                 savedSidebarScale = progress / 100f;
+                tvSideVal.setText("侧边栏大小: " + progress + "%");
                 applySidebarScale(savedSidebarScale);
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
@@ -662,21 +874,49 @@ public class MainActivity extends Activity {
             }
         });
 
+        Button btnClose = new Button(this);
+        btnClose.setText("完成");
+        styleDarkButton(btnClose);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(34));
+        btnLp.setMargins(0, dp(8), 0, 0);
+        btnClose.setLayoutParams(btnLp);
+        layout.addView(btnClose);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setView(layout);
         AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
+        btnClose.setOnClickListener(v -> dialog.dismiss());
         dialog.show();
+        fitDialogWidth(dialog, 0.56f, 400);
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
     }
 
     private void applySidebarScale(float scale) {
         View sidebar = findViewById(R.id.sidebar);
-        ViewGroup.LayoutParams lp = sidebar.getLayoutParams();
-        lp.width = (int) (sidebarBaseWidth * scale);
-        sidebar.setLayoutParams(lp);
+        if (sidebarBaseWidth > 0) {
+            ViewGroup.LayoutParams lp = sidebar.getLayoutParams();
+            lp.width = (int) (sidebarBaseWidth * scale);
+            sidebar.setLayoutParams(lp);
+        }
         scaleSidebarRecursive(sidebar, scale);
+
+        if (subSidebarKey != null && subSidebarBaseWidth > 0) {
+            ViewGroup.LayoutParams slp = subSidebarKey.getLayoutParams();
+            slp.width = (int) (subSidebarBaseWidth * scale);
+            subSidebarKey.setLayoutParams(slp);
+            scaleSidebarRecursive(subSidebarKey, scale);
+        }
     }
 
     private void scaleSidebarRecursive(View view, float scale) {
+        int[] fixedSize = sidebarSizes.get(view);
+        if (fixedSize != null && view.getLayoutParams() != null) {
+            ViewGroup.LayoutParams vlp = view.getLayoutParams();
+            vlp.width = (int) (fixedSize[0] * scale);
+            vlp.height = (int) (fixedSize[1] * scale);
+            view.setLayoutParams(vlp);
+        }
         if (sidebarTexts.containsKey(view)) ((TextView) view).setTextSize(TypedValue.COMPLEX_UNIT_PX, sidebarTexts.get(view) * scale);
         if (sidebarIcons.containsKey(view)) {
             ViewGroup.LayoutParams ilp = view.getLayoutParams();
@@ -713,8 +953,7 @@ public class MainActivity extends Activity {
 
         Spinner spinner = view.findViewById(R.id.spinner_waveform);
         String[] waves = {"正弦波 (柔和)", "方波 (8-bit)", "锯齿波 (电子)", "三角波 (空灵)"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, waves);
-        spinner.setAdapter(adapter);
+        applyDarkSpinner(spinner, waves);
         spinner.setSelection(synthWaveform);
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -726,6 +965,7 @@ public class MainActivity extends Activity {
 
         SeekBar seekAttack = view.findViewById(R.id.seek_attack);
         TextView tvAttack = view.findViewById(R.id.tv_attack_val);
+        seekAttack.setMax(100);
         seekAttack.setProgress((int) (synthAttackTime * 100));
         tvAttack.setText(String.format("%.2fs", synthAttackTime));
         seekAttack.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -742,7 +982,8 @@ public class MainActivity extends Activity {
 
         SeekBar seekDecay = view.findViewById(R.id.seek_decay);
         TextView tvDecay = view.findViewById(R.id.tv_decay_val);
-        seekDecay.setProgress((int) (synthDecayTime * 10) - 1);
+        seekDecay.setMax(50);
+        seekDecay.setProgress(Math.max(0, (int) (synthDecayTime * 10) - 1));
         tvDecay.setText(String.format("%.1fs", synthDecayTime));
         seekDecay.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -757,6 +998,7 @@ public class MainActivity extends Activity {
 
         SeekBar seekDetune = view.findViewById(R.id.seek_detune);
         TextView tvDetune = view.findViewById(R.id.tv_detune_val);
+        seekDetune.setMax(100);
         seekDetune.setProgress((int) (synthDetune * 10));
         tvDetune.setText(String.format("%.1f", synthDetune));
         seekDetune.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -772,6 +1014,7 @@ public class MainActivity extends Activity {
 
         SeekBar seekVibrato = view.findViewById(R.id.seek_vibrato);
         TextView tvVibrato = view.findViewById(R.id.tv_vibrato_val);
+        seekVibrato.setMax(100);
         seekVibrato.setProgress((int) (synthVibrato * 100));
         tvVibrato.setText(String.format("%.0f%%", synthVibrato * 100));
         seekVibrato.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -785,11 +1028,290 @@ public class MainActivity extends Activity {
             }
         });
 
-        view.findViewById(R.id.btn_synth_ok).setOnClickListener(v -> dialog.dismiss());
+        Button btnOk = view.findViewById(R.id.btn_synth_ok);
+        styleDarkButton(btnOk);
+        btnOk.setOnClickListener(v -> dialog.dismiss());
+
         dialog.show();
+        fitDialogWidth(dialog, 0.56f, 400);
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
     }
 
     // ================= 颜色与调性 =================
+    private File getBgImageFile() {
+        return new File(getFilesDir(), "bg_image.jpg");
+    }
+
+    private File getBgVideoFile() {
+        return new File(getFilesDir(), "bg_video.mp4");
+    }
+
+    private void updateBgImageStatus(TextView tv) {
+        if (tv == null) return;
+        tv.setText(getBgImageFile().exists() ? "当前：已设置背景图片" : "当前：无背景图片");
+    }
+
+    private void updateBgVideoStatus(TextView tv) {
+        if (tv == null) return;
+        tv.setText(getBgVideoFile().exists() ? "当前：已设置背景视频" : "当前：无背景视频");
+    }
+
+    private Bitmap decodeScaledBitmapForBg(File f) {
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+        int reqW = getResources().getDisplayMetrics().widthPixels;
+        int reqH = getResources().getDisplayMetrics().heightPixels;
+        int sample = 1;
+        while (opts.outWidth / sample > reqW * 2 && opts.outHeight / sample > reqH * 2) {
+            sample *= 2;
+        }
+        opts.inJustDecodeBounds = false;
+        opts.inSampleSize = sample;
+        Bitmap bm = BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
+        if (bm == null) return null;
+        float scale = Math.min(1f, Math.min((float) reqW / bm.getWidth(), (float) reqH / bm.getHeight()));
+        if (scale < 0.99f) {
+            Bitmap scaled = Bitmap.createScaledBitmap(
+                    bm,
+                    Math.max(1, Math.round(bm.getWidth() * scale)),
+                    Math.max(1, Math.round(bm.getHeight() * scale)),
+                    true);
+            if (scaled != bm) bm.recycle();
+            return scaled;
+        }
+        return bm;
+    }
+
+    private void applyMainRootBackground() {
+        View root = findViewById(R.id.main_root);
+        if (root == null) return;
+
+        ImageView imageLayer = findViewById(R.id.bg_image_layer);
+        View colorLayer = findViewById(R.id.bg_color_layer);
+        TextureView tex = findViewById(R.id.bg_video_texture);
+
+        if (colorLayer != null) colorLayer.setBackgroundColor(currentBgColor);
+
+        File vf = getBgVideoFile();
+        File imf = getBgImageFile();
+        boolean hasVideo = vf.exists();
+        boolean hasImage = imf.exists();
+
+        if (bgMediaType == 2 && !hasVideo) bgMediaType = hasImage ? 1 : 0;
+        else if (bgMediaType == 1 && !hasImage) bgMediaType = hasVideo ? 2 : 0;
+        else if (bgMediaType == 0 && (hasVideo || hasImage)) {
+            bgMediaType = hasVideo ? 2 : 1;
+        }
+
+        if (bgMediaType == 2 && hasVideo && tex != null) {
+            if (imageLayer != null) imageLayer.setVisibility(View.GONE);
+            tex.setVisibility(View.VISIBLE);
+            startBgVideo(vf, tex);
+            updateBgMediaUi();
+            return;
+        }
+
+        stopBgVideo();
+        if (tex != null) tex.setVisibility(View.GONE);
+
+        if (bgMediaType == 1 && hasImage && imageLayer != null) {
+            Bitmap bm;
+            if (cachedBgBitmap != null && imf.getAbsolutePath().equals(cachedBgPath)) {
+                bm = cachedBgBitmap;
+            } else {
+                bm = decodeScaledBitmapForBg(imf);
+                cachedBgBitmap = bm;
+                cachedBgPath = imf.getAbsolutePath();
+            }
+            if (bm != null) {
+                imageLayer.setImageBitmap(bm);
+                imageLayer.setVisibility(View.VISIBLE);
+                updateBgMediaUi();
+                return;
+            }
+        }
+        if (imageLayer != null) imageLayer.setVisibility(View.GONE);
+        updateBgMediaUi();
+    }
+
+    private void updateBgMediaUi() {
+        boolean hasVideo = getBgVideoFile().exists();
+        boolean hasImage = getBgImageFile().exists();
+        if (bgMediaStatusView != null) {
+            String s;
+            if (bgMediaType == 2 && hasVideo) s = "当前：视频";
+            else if (bgMediaType == 1 && hasImage) s = "当前：图片";
+            else s = "当前：无（纯色）";
+            if (hasVideo && hasImage) s += "（可切换）";
+            bgMediaStatusView.setText(s);
+        }
+        if (btnSwitchBgMedia != null) {
+            btnSwitchBgMedia.setVisibility(hasVideo && hasImage ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void saveBgImageFromUri(Uri uri) {
+        try {
+            InputStream is = getContentResolver().openInputStream(uri);
+            Bitmap src = BitmapFactory.decodeStream(is);
+            if (is != null) is.close();
+            if (src == null) return;
+
+            int maxW = getResources().getDisplayMetrics().widthPixels;
+            int maxH = getResources().getDisplayMetrics().heightPixels;
+            float scale = Math.min(1f, Math.min((float) maxW / src.getWidth(), (float) maxH / src.getHeight()));
+            int w = Math.max(1, Math.round(src.getWidth() * scale));
+            int h = Math.max(1, Math.round(src.getHeight() * scale));
+            Bitmap scaled = Bitmap.createScaledBitmap(src, w, h, true);
+            if (scaled != src) src.recycle();
+
+            FileOutputStream fos = new FileOutputStream(getBgImageFile());
+            scaled.compress(Bitmap.CompressFormat.JPEG, 88, fos);
+            fos.close();
+            scaled.recycle();
+
+            cachedBgBitmap = null;
+            cachedBgPath = null;
+        } catch (Exception e) {
+            Toast.makeText(this, "设置背景图片失败: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void saveBgVideoFromUri(Uri uri) {
+        try {
+            InputStream is = getContentResolver().openInputStream(uri);
+            File out = getBgVideoFile();
+            FileOutputStream fos = new FileOutputStream(out);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = is.read(buf)) > 0) fos.write(buf, 0, n);
+            fos.close();
+            if (is != null) is.close();
+            stopBgVideo();
+            cachedBgBitmap = null;
+            cachedBgPath = null;
+        } catch (Exception e) {
+            Toast.makeText(this, "设置背景视频失败: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void startBgVideo(final File vf, final TextureView tex) {
+        if (bgVideoPlayer != null && vf.getAbsolutePath().equals(bgVideoPath)) {
+            try {
+                if (!bgVideoPlayer.isPlaying()) bgVideoPlayer.start();
+            } catch (Exception ignored) {}
+            updateVideoTransform(tex);
+            return;
+        }
+        stopBgVideo();
+        bgVideoPath = vf.getAbsolutePath();
+
+        Runnable prepareAndPlay = new Runnable() {
+            @Override public void run() {
+                bgVideoPlayer = new MediaPlayer();
+                try {
+                    bgVideoPlayer.setDataSource(vf.getAbsolutePath());
+                    SurfaceTexture st = tex.getSurfaceTexture();
+                    if (st != null) {
+                        bgVideoPlayer.setSurface(new Surface(st));
+                    }
+                    bgVideoPlayer.setLooping(true);
+                    bgVideoPlayer.setVolume(0f, 0f);
+                    bgVideoPlayer.setOnPreparedListener(mp -> {
+                        videoW = mp.getVideoWidth();
+                        videoH = mp.getVideoHeight();
+                        mp.start();
+                        updateVideoTransform(tex);
+                    });
+                    bgVideoPlayer.setOnVideoSizeChangedListener((mp, w, h) -> {
+                        videoW = w;
+                        videoH = h;
+                        updateVideoTransform(tex);
+                    });
+                    bgVideoPlayer.prepareAsync();
+                } catch (Exception e) {
+                    stopBgVideo();
+                    Toast.makeText(MainActivity.this, "视频加载失败: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                }
+            }
+        };
+
+        if (tex.isAvailable()) {
+            prepareAndPlay.run();
+            updateVideoTransform(tex);
+        } else {
+            tex.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+                @Override public void onSurfaceTextureAvailable(SurfaceTexture surface, int w, int h) {
+                    prepareAndPlay.run();
+                    updateVideoTransform(tex);
+                }
+                @Override public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int w, int h) {
+                    updateVideoTransform(tex);
+                }
+                @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) { return true; }
+                @Override public void onSurfaceTextureUpdated(SurfaceTexture surface) {}
+            });
+        }
+    }
+
+    private void stopBgVideo() {
+        if (bgVideoPlayer != null) {
+            try { bgVideoPlayer.stop(); } catch (Exception ignored) {}
+            try { bgVideoPlayer.release(); } catch (Exception ignored) {}
+            bgVideoPlayer = null;
+        }
+        bgVideoPath = null;
+        videoW = 0;
+        videoH = 0;
+    }
+
+    private void updateVideoTransform(TextureView tex) {
+        if (tex == null || videoW <= 0 || videoH <= 0) return;
+        int viewW = tex.getWidth();
+        int viewH = tex.getHeight();
+        if (viewW <= 0 || viewH <= 0) return;
+
+        float scale = Math.max((float) viewW / videoW, (float) viewH / videoH);
+        float translateX = (viewW - videoW * scale) / 2f;
+        float translateY = (viewH - videoH * scale) / 2f;
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        m.setScale(scale, scale);
+        m.postTranslate(translateX, translateY);
+        tex.setTransform(m);
+    }
+
+    private void applyKeyboardBgColor(int color) {
+        currentKeyBgColor = color;
+        LinearLayout keyboardContainer = findViewById(R.id.keyboard_container);
+        if (keyboardContainer == null) return;
+        for (int i = 0; i < keyboardContainer.getChildCount(); i++) {
+            View row = keyboardContainer.getChildAt(i);
+            if (!(row instanceof ViewGroup)) continue;
+            ViewGroup rg = (ViewGroup) row;
+            for (int j = 0; j < rg.getChildCount(); j++) {
+                View keyView = rg.getChildAt(j);
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(color);
+                bg.setCornerRadius(dp(8));
+                keyView.setBackground(bg);
+            }
+        }
+    }
+
+    private void updateInstrumentSidebarLabel() {
+        View btn = findViewById(R.id.btn_instrument);
+        if (btn instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) btn;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c instanceof TextView) {
+                    ((TextView) c).setText("乐器: " + (currentInstrumentMode == 0 ? "Piano" : "Synth"));
+                }
+            }
+        }
+    }
+
     private void applyKeyboardColor(int color) {
         currentThemeColor = color;
         prefs.edit().putInt("themeColor", color).apply();
@@ -812,125 +1334,130 @@ public class MainActivity extends Activity {
     }
 
     private void showKeyDialog() {
-        final AlertDialog[] dialogHolder = new AlertDialog[1];
+        if (subSidebarKey == null) return;
+        if (subSidebarKey.getVisibility() == View.VISIBLE) {
+            subSidebarKey.setVisibility(View.GONE);
+        } else {
+            refreshSubKeyState();
+            subSidebarKey.setVisibility(View.VISIBLE);
+        }
+    }
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(40, 40, 40, 20);
-        layout.setBackgroundColor(Color.parseColor("#2C313A"));
+    private void setupSubKeySidebar() {
+        final String[] keys = {"C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"};
+        final String[] colors = {"#FF7F24", "#4DD0E1", "#FFD54F", "#AED581", "#81C784", "#4DB6AC", "#64B5F6", "#7986CB", "#9575CD", "#BA68C8", "#E57373", "#FF8A65"};
 
-        TextView tvOctave = new TextView(this);
-        tvOctave.setText("八度偏移 (当前: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift + ")");
-        tvOctave.setTextSize(18);
-        tvOctave.setTextColor(Color.WHITE);
-        tvOctave.setGravity(android.view.Gravity.CENTER);
-        layout.addView(tvOctave);
+        if (layoutKeyList != null) {
+            layoutKeyList.removeAllViews();
+            for (int i = 0; i < keys.length; i++) {
+                final int position = i;
+                final int color = Color.parseColor(colors[i]);
 
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnRow.setGravity(android.view.Gravity.CENTER);
-        btnRow.setPadding(0, 20, 0, 20);
-
-        Button btnMinus = new Button(this);
-        btnMinus.setText("-1 (低八度)");
-        btnMinus.setOnClickListener(v -> {
-            currentOctaveShift = Math.max(-2, currentOctaveShift - 1);
-            tvOctave.setText("八度偏移 (当前: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift + ")");
-            prefs.edit().putInt("octaveShift", currentOctaveShift).apply();
-        });
-
-        Button btnPlus = new Button(this);
-        btnPlus.setText("+1 (高八度)");
-        btnPlus.setOnClickListener(v -> {
-            currentOctaveShift = Math.min(2, currentOctaveShift + 1);
-            tvOctave.setText("八度偏移 (当前: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift + ")");
-            prefs.edit().putInt("octaveShift", currentOctaveShift).apply();
-        });
-
-        btnRow.addView(btnMinus);
-        btnRow.addView(btnPlus);
-        layout.addView(btnRow);
-
-        ListView lv = new ListView(this);
-        int listHeight = (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, 260, getResources().getDisplayMetrics());
-        lv.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, listHeight));
-        lv.setDividerHeight(1);
-        lv.setDivider(new android.graphics.drawable.ColorDrawable(Color.parseColor("#555555")));
-
-        String[] keys = {"C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"};
-        String[] colors = {"#FF7F24", "#4DD0E1", "#FFD54F", "#AED581", "#81C784", "#4DB6AC", "#64B5F6", "#7986CB", "#9575CD", "#BA68C8", "#E57373", "#FF8A65"};
-
-        BaseAdapter adapter = new BaseAdapter() {
-            @Override public int getCount() { return keys.length; }
-            @Override public Object getItem(int position) { return keys[position]; }
-            @Override public long getItemId(int position) { return position; }
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                if (convertView == null) {
-                    convertView = LayoutInflater.from(MainActivity.this).inflate(R.layout.item_key, parent, false);
-                }
-                TextView tv = convertView.findViewById(R.id.tv_key_name);
-                View diamond = convertView.findViewById(R.id.v_diamond);
-                tv.setText(keys[position]);
-                int color = Color.parseColor(colors[position]);
+                TextView tv = new TextView(this);
+                tv.setText(keys[i]);
                 tv.setTextColor(color);
-                if (diamond != null && diamond.getBackground() != null) {
-                    diamond.getBackground().setTint(color);
-                }
-                return convertView;
+                tv.setTextSize(12);
+                tv.setTypeface(Typeface.DEFAULT_BOLD);
+                tv.setGravity(Gravity.CENTER);
+
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(Color.parseColor("#1E2228"));
+                bg.setCornerRadius(dp(4));
+                bg.setStroke(dp(1), color);
+                tv.setBackground(bg);
+
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(54), dp(38));
+                blp.setMargins(0, 0, 0, dp(4));
+                tv.setLayoutParams(blp);
+                tv.setClickable(true);
+                tv.setOnClickListener(v -> {
+                    applyKeyboardColor(color);
+                    currentTranspose = position;
+                    prefs.edit().putInt("transpose", position).putInt("themeColor", color).apply();
+                    Toast.makeText(MainActivity.this, "已切换调性: " + keys[position], Toast.LENGTH_SHORT).show();
+                    if (subSidebarKey != null) subSidebarKey.setVisibility(View.GONE);
+                });
+
+                layoutKeyList.addView(tv);
             }
-        };
-        lv.setAdapter(adapter);
+        }
 
-        lv.setOnItemClickListener((parent, view1, position, id) -> {
-            applyKeyboardColor(Color.parseColor(colors[position]));
-            currentTranspose = position;
-            prefs.edit().putInt("transpose", currentTranspose).apply();
-            Toast.makeText(MainActivity.this, "已切换调性: " + keys[position], Toast.LENGTH_SHORT).show();
-        });
+        View btnDown = findViewById(R.id.btn_oct_down);
+        View btnUp = findViewById(R.id.btn_oct_up);
+        if (btnDown != null) {
+            btnDown.setOnClickListener(v -> {
+                currentOctaveShift = Math.max(-2, currentOctaveShift - 1);
+                prefs.edit().putInt("octaveShift", currentOctaveShift).apply();
+                refreshSubKeyState();
+            });
+        }
+        if (btnUp != null) {
+            btnUp.setOnClickListener(v -> {
+                currentOctaveShift = Math.min(2, currentOctaveShift + 1);
+                prefs.edit().putInt("octaveShift", currentOctaveShift).apply();
+                refreshSubKeyState();
+            });
+        }
 
-        layout.addView(lv);
+        refreshSubKeyState();
+    }
 
-        Button btnClose = new Button(this);
-        btnClose.setText("完成并关闭");
-        btnClose.setBackgroundColor(Color.parseColor("#FF7F24"));
-        btnClose.setTextColor(Color.WHITE);
-        btnClose.setOnClickListener(v -> {
-            if (dialogHolder[0] != null) dialogHolder[0].dismiss();
-        });
-
-        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        closeParams.setMargins(0, 20, 0, 0);
-        layout.addView(btnClose, closeParams);
-
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setView(layout);
-        AlertDialog dialog = builder.create();
-        dialogHolder[0] = dialog;
-
-        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
-        dialog.show();
+    private void refreshSubKeyState() {
+        if (tvOctShift != null) {
+            tvOctShift.setText("八度: " + (currentOctaveShift > 0 ? "+" : "") + currentOctaveShift);
+        }
     }
 
     private void showInstrumentDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        View view = LayoutInflater.from(this).inflate(R.layout.dialog_instruments, null);
-        builder.setView(view);
-        AlertDialog dialog = builder.create();
+        final AlertDialog[] holder = new AlertDialog[1];
 
-        ListView lv = view.findViewById(R.id.lv_instruments);
-        String[] instruments = {"Piano (无损 WAV)", "Synth (实时合成)"};
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, instruments);
-        lv.setAdapter(adapter);
-        lv.setOnItemClickListener((parent, view1, position, id) -> {
-            currentInstrumentMode = position;
-            prefs.edit().putInt("instrumentMode", currentInstrumentMode).apply();
-            Toast.makeText(MainActivity.this, "已切换音源: " + instruments[position], Toast.LENGTH_SHORT).show();
-            dialog.dismiss();
-        });
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(14), dp(16), dp(14));
+        content.setBackgroundColor(Color.parseColor("#2C313A"));
+
+        TextView title = new TextView(this);
+        title.setText("选择乐器");
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(18);
+        title.setPadding(0, 0, 0, dp(4));
+        content.addView(title);
+
+        final String[] instruments = {"Piano (无损 WAV)", "Synth (实时合成)"};
+        TextView subtitle = new TextView(this);
+        subtitle.setText("当前: " + instruments[currentInstrumentMode]);
+        subtitle.setTextColor(Color.parseColor("#B0B0B0"));
+        subtitle.setTextSize(12);
+        subtitle.setPadding(0, 0, 0, dp(8));
+        content.addView(subtitle);
+
+        for (int i = 0; i < instruments.length; i++) {
+            final int mode = i;
+            TextView row = new TextView(this);
+            row.setText((i == currentInstrumentMode ? "● " : "   ") + instruments[i]);
+            row.setTextColor(Color.WHITE);
+            row.setTextSize(15);
+            row.setPadding(dp(12), dp(12), dp(12), dp(12));
+            row.setBackgroundColor(Color.parseColor("#1E2228"));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, dp(6), 0, 0);
+            row.setLayoutParams(lp);
+            row.setOnClickListener(v -> {
+                currentInstrumentMode = mode;
+                prefs.edit().putInt("instrumentMode", currentInstrumentMode).apply();
+                updateInstrumentSidebarLabel();
+                Toast.makeText(MainActivity.this, "已切换音源: " + instruments[mode], Toast.LENGTH_SHORT).show();
+                if (holder[0] != null) holder[0].dismiss();
+            });
+            content.addView(row);
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(content);
+        AlertDialog dialog = builder.create();
+        holder[0] = dialog;
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
         dialog.show();
     }
 
@@ -939,38 +1466,232 @@ public class MainActivity extends Activity {
         View view = LayoutInflater.from(this).inflate(R.layout.dialog_color_picker, null);
         builder.setView(view);
         AlertDialog dialog = builder.create();
-        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0f);
+        if (dialog.getWindow() != null) dialog.getWindow().setDimAmount(0.3f);
 
+        final View tabContainer = view.findViewById(R.id.layout_color_tabs);
+        final View indicator = view.findViewById(R.id.view_tab_indicator);
+        final View controls = view.findViewById(R.id.layout_color_controls);
+
+        final TextView tabBg = view.findViewById(R.id.tab_target_bg);
+        final TextView tabKey = view.findViewById(R.id.tab_target_key);
+        final TextView tabList = view.findViewById(R.id.tab_target_list);
+
+        SeekBar seekA = view.findViewById(R.id.seek_a);
         SeekBar seekR = view.findViewById(R.id.seek_r);
         SeekBar seekG = view.findViewById(R.id.seek_g);
         SeekBar seekB = view.findViewById(R.id.seek_b);
+        TextView tvA = view.findViewById(R.id.tv_a);
         TextView tvR = view.findViewById(R.id.tv_r);
         TextView tvG = view.findViewById(R.id.tv_g);
         TextView tvB = view.findViewById(R.id.tv_b);
         View preview = view.findViewById(R.id.view_color_preview);
 
-        seekR.setProgress(Color.red(currentBgColor));
-        seekG.setProgress(Color.green(currentBgColor));
-        seekB.setProgress(Color.blue(currentBgColor));
-        if (preview != null) preview.setBackgroundColor(currentBgColor);
+        Button btnPickBg = view.findViewById(R.id.btn_pick_bg_image);
+        Button btnPickVideo = view.findViewById(R.id.btn_pick_bg_video);
+        Button btnClearMedia = view.findViewById(R.id.btn_clear_bg_media);
+        bgMediaStatusView = view.findViewById(R.id.tv_bg_media_status);
+        btnSwitchBgMedia = view.findViewById(R.id.btn_switch_bg_media);
+
+        if (btnPickBg != null) {
+            btnPickBg.setOnClickListener(v -> {
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType("image/*");
+                startActivityForResult(Intent.createChooser(intent, "选择背景图片"), REQ_PICK_BG_IMAGE);
+            });
+        }
+        if (btnPickVideo != null) {
+            btnPickVideo.setOnClickListener(v -> {
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType("video/*");
+                startActivityForResult(Intent.createChooser(intent, "选择背景视频"), REQ_PICK_BG_VIDEO);
+            });
+        }
+        if (btnClearMedia != null) {
+            btnClearMedia.setOnClickListener(v -> {
+                if (bgMediaType == 2) {
+                    File f = getBgVideoFile();
+                    if (f.exists()) f.delete();
+                    stopBgVideo();
+                    bgMediaType = getBgImageFile().exists() ? 1 : 0;
+                } else if (bgMediaType == 1) {
+                    File f = getBgImageFile();
+                    if (f.exists()) f.delete();
+                    cachedBgBitmap = null;
+                    cachedBgPath = null;
+                    bgMediaType = getBgVideoFile().exists() ? 2 : 0;
+                } else {
+                    getBgVideoFile().delete();
+                    getBgImageFile().delete();
+                    stopBgVideo();
+                    cachedBgBitmap = null;
+                    cachedBgPath = null;
+                    bgMediaType = 0;
+                }
+                prefs.edit().putInt("bgMediaType", bgMediaType).apply();
+                applyMainRootBackground();
+                Toast.makeText(this, "已清除当前背景媒体", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnSwitchBgMedia != null) {
+            btnSwitchBgMedia.setOnClickListener(v -> {
+                if (bgMediaType == 2 && getBgImageFile().exists()) bgMediaType = 1;
+                else if (bgMediaType == 1 && getBgVideoFile().exists()) bgMediaType = 2;
+                prefs.edit().putInt("bgMediaType", bgMediaType).apply();
+                applyMainRootBackground();
+            });
+        }
+        updateBgMediaUi();
+
+        final int[] target = {0};
+        final boolean[] isSyncing = {false};
+
+        final Runnable refreshTabs = new Runnable() {
+            @Override
+            public void run() {
+                TextView[] tabs = {tabBg, tabKey, tabList};
+                for (int i = 0; i < tabs.length; i++) {
+                    TextView t = tabs[i];
+                    if (t == null) continue;
+                    boolean selected = (i == target[0]);
+                    t.setTextColor(Color.parseColor(selected ? "#FFFFFF" : "#B0B0B0"));
+                    t.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                }
+            }
+        };
+
+        final Runnable syncSeekFromTarget = new Runnable() {
+            @Override
+            public void run() {
+                int c;
+                if (target[0] == 0) c = currentBgColor;
+                else if (target[0] == 1) c = currentKeyBgColor;
+                else c = currentNoteListBgColor;
+
+                isSyncing[0] = true;
+                seekA.setProgress(Color.alpha(c));
+                seekR.setProgress(Color.red(c));
+                seekG.setProgress(Color.green(c));
+                seekB.setProgress(Color.blue(c));
+                isSyncing[0] = false;
+
+                tvA.setText(String.valueOf(Color.alpha(c)));
+                tvR.setText(String.valueOf(Color.red(c)));
+                tvG.setText(String.valueOf(Color.green(c)));
+                tvB.setText(String.valueOf(Color.blue(c)));
+                if (preview != null) preview.setBackgroundColor(c);
+            }
+        };
+
+        final Runnable moveIndicator = new Runnable() {
+            @Override
+            public void run() {
+                if (tabContainer == null || indicator == null) return;
+                int w = tabContainer.getWidth();
+                if (w <= 0) return;
+                float tabW = w / 3f;
+                float targetX = target[0] * tabW;
+                ObjectAnimator anim = ObjectAnimator.ofFloat(
+                        indicator, "translationX", indicator.getTranslationX(), targetX);
+                anim.setDuration(200);
+                anim.setInterpolator(new AccelerateDecelerateInterpolator());
+                anim.start();
+            }
+        };
+
+        final Runnable animateControls = new Runnable() {
+            @Override
+            public void run() {
+                if (controls == null) return;
+                controls.setAlpha(0.65f);
+                controls.setTranslationY(dp(4));
+                controls.animate()
+                        .alpha(1f)
+                        .translationY(0f)
+                        .setDuration(180)
+                        .setInterpolator(new AccelerateDecelerateInterpolator())
+                        .start();
+            }
+        };
+
+        View.OnClickListener tabClick = v -> {
+            if (v.getId() == R.id.tab_target_bg) target[0] = 0;
+            else if (v.getId() == R.id.tab_target_key) target[0] = 1;
+            else if (v.getId() == R.id.tab_target_list) target[0] = 2;
+
+            refreshTabs.run();
+            moveIndicator.run();
+            syncSeekFromTarget.run();
+            animateControls.run();
+        };
+
+        if (tabBg != null) tabBg.setOnClickListener(tabClick);
+        if (tabKey != null) tabKey.setOnClickListener(tabClick);
+        if (tabList != null) tabList.setOnClickListener(tabClick);
+
+        refreshTabs.run();
+        syncSeekFromTarget.run();
 
         SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                tvR.setText(String.valueOf(seekR.getProgress()));
-                tvG.setText(String.valueOf(seekG.getProgress()));
-                tvB.setText(String.valueOf(seekB.getProgress()));
-                currentBgColor = Color.rgb(seekR.getProgress(), seekG.getProgress(), seekB.getProgress());
-                findViewById(R.id.main_root).setBackgroundColor(currentBgColor);
-                if (preview != null) preview.setBackgroundColor(currentBgColor);
+                int a = seekA.getProgress();
+                int r = seekR.getProgress();
+                int g = seekG.getProgress();
+                int b = seekB.getProgress();
+                tvA.setText(String.valueOf(a));
+                tvR.setText(String.valueOf(r));
+                tvG.setText(String.valueOf(g));
+                tvB.setText(String.valueOf(b));
+
+                int color = Color.argb(a, r, g, b);
+                if (preview != null) preview.setBackgroundColor(color);
+
+                if (isSyncing[0] || !fromUser) return;
+
+                if (target[0] == 0) {
+                    currentBgColor = color;
+                    applyMainRootBackground();
+                    prefs.edit().putInt("bgColor", currentBgColor).apply();
+                } else if (target[0] == 1) {
+                    currentKeyBgColor = color;
+                    applyKeyboardBgColor(currentKeyBgColor);
+                    prefs.edit().putInt("keyBgColor", currentKeyBgColor).apply();
+                } else {
+                    currentNoteListBgColor = color;
+                    prefs.edit().putInt("noteListBgColor", currentNoteListBgColor).apply();
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                prefs.edit().putInt("bgColor", currentBgColor).apply();
-            }
+            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         };
+        seekA.setOnSeekBarChangeListener(listener);
         seekR.setOnSeekBarChangeListener(listener);
         seekG.setOnSeekBarChangeListener(listener);
         seekB.setOnSeekBarChangeListener(listener);
+
         dialog.show();
+
+        if (dialog.getWindow() != null) {
+            Window win = dialog.getWindow();
+            WindowManager.LayoutParams wlp = new WindowManager.LayoutParams();
+            wlp.copyFrom(win.getAttributes());
+            int screenW = getResources().getDisplayMetrics().widthPixels;
+            int targetW = Math.min((int) (screenW * 0.60f), dp(420));
+            targetW = Math.max(dp(280), Math.min(screenW - dp(24), targetW));
+            wlp.width = targetW;
+            wlp.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            win.setAttributes(wlp);
+        }
+
+        dialog.setOnShowListener(d -> view.post(() -> {
+            if (tabContainer != null && indicator != null) {
+                int w = tabContainer.getWidth();
+                if (w > 0) {
+                    ViewGroup.LayoutParams lp = indicator.getLayoutParams();
+                    lp.width = w / 3;
+                    indicator.setLayoutParams(lp);
+                    indicator.setTranslationX(target[0] * (w / 3f));
+                }
+            }
+        }));
     }
 }

@@ -3,22 +3,24 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#D9D9D9"
+    android:background="#2C313A"
     android:padding="16dp">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="乐器"
-        android:textColor="#000000"
-        android:textSize="20sp"
+        android:textColor="#FFFFFF"
+        android:textSize="18sp"
+        android:textStyle="bold"
         android:gravity="center"
         android:paddingBottom="12dp" />
 
     <ListView
         android:id="@+id/lv_instruments"
         android:layout_width="match_parent"
-        android:layout_height="300dp"
-        android:divider="#A0A0A0"
+        android:layout_height="220dp"
+        android:background="#1E2228"
+        android:divider="#4A5C70"
         android:dividerHeight="1dp" />
 </LinearLayout>

@@ -3,31 +3,309 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="16dp"
-    android:background="#4A5C70">
+    android:padding="10dp"
+    android:background="#2C313A">
 
-    <!-- 颜色预览块 -->
-    <View android:id="@+id/view_color_preview" 
-        android:layout_width="match_parent" 
-        android:layout_height="40dp" 
-        android:layout_marginBottom="12dp" 
-        android:background="#FF7F24"/>
+    <FrameLayout
+        android:id="@+id/layout_color_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="32dp"
+        android:layout_marginBottom="6dp"
+        android:background="#1A1A1A">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="R (红)" android:textColor="#FFFFFF"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-        <SeekBar android:id="@+id/seek_r" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="255" android:progress="255"/>
-        <TextView android:id="@+id/tv_r" android:layout_width="50dp" android:layout_height="wrap_content" android:text="255" android:gravity="end" android:textColor="#FFFFFF" android:textSize="18sp"/>
-    </LinearLayout>
+        <View
+            android:id="@+id/view_tab_indicator"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:background="#4A5C70" />
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="G (绿)" android:textColor="#FFFFFF" android:layout_marginTop="8dp"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-        <SeekBar android:id="@+id/seek_g" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="255" android:progress="127"/>
-        <TextView android:id="@+id/tv_g" android:layout_width="50dp" android:layout_height="wrap_content" android:text="127" android:gravity="end" android:textColor="#FFFFFF" android:textSize="18sp"/>
-    </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
 
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="B (蓝)" android:textColor="#FFFFFF" android:layout_marginTop="8dp"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-        <SeekBar android:id="@+id/seek_b" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="255" android:progress="127"/>
-        <TextView android:id="@+id/tv_b" android:layout_width="50dp" android:layout_height="wrap_content" android:text="127" android:gravity="end" android:textColor="#FFFFFF" android:textSize="18sp"/>
+            <TextView
+                android:id="@+id/tab_target_bg"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="界面背景"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tab_target_key"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="琴键背景"
+                android:textColor="#B0B0B0"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tab_target_list"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="列表背景"
+                android:textColor="#B0B0B0"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/layout_color_controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <View
+            android:id="@+id/view_color_preview"
+            android:layout_width="match_parent"
+            android:layout_height="22dp"
+            android:layout_marginBottom="6dp"
+            android:background="#FF7F24" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="4dp">
+
+            <Button
+                android:id="@+id/btn_pick_bg_image"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:background="#4A5C70"
+                android:text="图片"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_pick_bg_video"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:background="#4A5C70"
+                android:text="视频"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+
+            <Button
+                android:id="@+id/btn_clear_bg_media"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="0.7"
+                android:layout_marginStart="6dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:background="#4A5C70"
+                android:text="清除"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:id="@+id/tv_bg_media_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="当前：无"
+                android:textColor="#B0B0B0"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btn_switch_bg_media"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingLeft="8dp"
+                android:paddingRight="8dp"
+                android:background="#4A5C70"
+                android:text="切换"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- A (透明度) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:text="A 透明"
+                android:textColor="#D0D6E0"
+                android:textSize="10sp" />
+
+            <SeekBar
+                android:id="@+id/seek_a"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1"
+                android:maxHeight="28dp"
+                android:minHeight="28dp"
+                android:max="255"
+                android:progress="255"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:splitTrack="false"
+                android:progressDrawable="@drawable/sb_track"
+                android:thumb="@drawable/sb_thumb" />
+
+            <TextView
+                android:id="@+id/tv_a"
+                android:layout_width="32dp"
+                android:layout_height="wrap_content"
+                android:text="255"
+                android:gravity="end"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- R (红) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:layout_marginTop="2dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:text="R 红"
+                android:textColor="#D0D6E0"
+                android:textSize="10sp" />
+
+            <SeekBar
+                android:id="@+id/seek_r"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1"
+                android:maxHeight="28dp"
+                android:minHeight="28dp"
+                android:max="255"
+                android:progress="255"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:splitTrack="false"
+                android:progressDrawable="@drawable/sb_track"
+                android:thumb="@drawable/sb_thumb" />
+
+            <TextView
+                android:id="@+id/tv_r"
+                android:layout_width="32dp"
+                android:layout_height="wrap_content"
+                android:text="255"
+                android:gravity="end"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- G (绿) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:layout_marginTop="2dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:text="G 绿"
+                android:textColor="#D0D6E0"
+                android:textSize="10sp" />
+
+            <SeekBar
+                android:id="@+id/seek_g"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1"
+                android:maxHeight="28dp"
+                android:minHeight="28dp"
+                android:max="255"
+                android:progress="127"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:splitTrack="false"
+                android:progressDrawable="@drawable/sb_track"
+                android:thumb="@drawable/sb_thumb" />
+
+            <TextView
+                android:id="@+id/tv_g"
+                android:layout_width="32dp"
+                android:layout_height="wrap_content"
+                android:text="127"
+                android:gravity="end"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- B (蓝) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:layout_marginTop="2dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:layout_width="46dp"
+                android:layout_height="wrap_content"
+                android:text="B 蓝"
+                android:textColor="#D0D6E0"
+                android:textSize="10sp" />
+
+            <SeekBar
+                android:id="@+id/seek_b"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_weight="1"
+                android:maxHeight="28dp"
+                android:minHeight="28dp"
+                android:max="255"
+                android:progress="127"
+                android:paddingLeft="6dp"
+                android:paddingRight="6dp"
+                android:splitTrack="false"
+                android:progressDrawable="@drawable/sb_track"
+                android:thumb="@drawable/sb_thumb" />
+
+            <TextView
+                android:id="@+id/tv_b"
+                android:layout_width="32dp"
+                android:layout_height="wrap_content"
+                android:text="127"
+                android:gravity="end"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

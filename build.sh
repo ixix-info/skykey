@@ -68,11 +68,12 @@ aapt2 link -o build/unsigned.apk \
     --java build/gen
 
 echo ">>> 6. 编译 Java 代码 (javac)"
+find java -name "*.java" > build/sources.txt
+echo "build/gen/$PKG_PATH/R.java" >> build/sources.txt
 javac -source 8 -target 8 \
     -cp "$ANDROID_JAR" \
     -d build/classes \
-    java/$PKG_PATH/MainActivity.java \
-    build/gen/$PKG_PATH/R.java
+    @build/sources.txt
 
 echo ">>> 7. 转换 DEX 格式 (d8)"
 ( cd build/classes && jar cf ../classes.jar . )
