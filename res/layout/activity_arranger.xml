@@ -195,9 +195,8 @@
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="150dp"
                 android:layout_height="match_parent"
-                android:layout_weight="0.95"
                 android:layout_marginStart="8dp"
                 android:orientation="vertical">
 
@@ -207,8 +206,10 @@
                     android:layout_height="wrap_content"
                     android:text="状态: 就绪"
                     android:textColor="#FFB74D"
-                    android:textSize="12sp"
-                    android:paddingBottom="4dp" />
+                    android:textSize="10sp"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:paddingBottom="2dp" />
 
                 <ScrollView
                     android:id="@+id/scroll_arr_notes"
@@ -216,7 +217,7 @@
                     android:layout_height="0dp"
                     android:layout_weight="1"
                     android:background="#1E2228"
-                    android:padding="4dp">
+                    android:padding="3dp">
 
                     <LinearLayout
                         android:id="@+id/layout_arr_notes"
@@ -224,6 +225,84 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
                 </ScrollView>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="76dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="4dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_note_ops_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="未选中"
+                    android:textColor="#B0B0B0"
+                    android:textSize="9sp"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:paddingBottom="2dp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <Button
+                        android:id="@+id/btn_op_insert"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="2dp"
+                        android:text="插" />
+                    <Button
+                        android:id="@+id/btn_op_delete"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:text="删" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+                    <Button
+                        android:id="@+id/btn_op_step_down"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="2dp"
+                        android:text="步-" />
+                    <Button
+                        android:id="@+id/btn_op_step_up"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:text="步+" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+                    <Button
+                        android:id="@+id/btn_op_len_down"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="2dp"
+                        android:text="长-" />
+                    <Button
+                        android:id="@+id/btn_op_len_up"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
+                        android:text="长+" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
@@ -417,6 +496,29 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="调整大小"
+                        android:textColor="#FFFFFF"
+                        android:textSize="12sp"
+                        android:layout_marginTop="4dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btn_side_practice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp">
+                    <ImageView
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_sidebar_btn"
+                        android:padding="8dp"
+                        android:src="@android:drawable/ic_media_play" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="练习"
                         android:textColor="#FFFFFF"
                         android:textSize="12sp"
                         android:layout_marginTop="4dp" />

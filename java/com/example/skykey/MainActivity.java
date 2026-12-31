@@ -116,6 +116,7 @@ public class MainActivity extends Activity {
 
     private List<View> keyViews = new ArrayList<>();
     private SharedPreferences prefs;
+    private SidebarMenu sidebarMenu;
 
     // 侧边栏原始尺寸记录
     private int sidebarBaseWidth = 0;
@@ -152,14 +153,6 @@ public class MainActivity extends Activity {
         initSynthEngine();
         initKeyboard();
         initSidebar();
-
-        subSidebarKey = findViewById(R.id.sub_sidebar_key);
-        layoutKeyList = findViewById(R.id.layout_key_list);
-        tvOctShift = findViewById(R.id.tv_oct_shift);
-        setupSubKeySidebar();
-
-        recordSidebarUi(findViewById(R.id.sidebar));
-        recordSidebarUi(subSidebarKey);
         applySavedPreferences();
     }
 
@@ -206,19 +199,12 @@ public class MainActivity extends Activity {
         keyboardContainer.setScaleX(savedKeyboardScale);
         keyboardContainer.setScaleY(savedKeyboardScale);
 
-        applySidebarScale(savedSidebarScale);
+        if (sidebarMenu != null) sidebarMenu.applyScale(SkyKeyConfig.getSidebarScale(this));
     }
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (ev.getAction() == MotionEvent.ACTION_DOWN && subSidebarKey != null
-                && subSidebarKey.getVisibility() == View.VISIBLE) {
-            Rect rect = new Rect();
-            subSidebarKey.getGlobalVisibleRect(rect);
-            if (!rect.contains((int) ev.getRawX(), (int) ev.getRawY())) {
-                subSidebarKey.setVisibility(View.GONE);
-            }
-        }
+        if (sidebarMenu != null) sidebarMenu.handleOutsideTouch(ev);
         return super.dispatchTouchEvent(ev);
     }
 
@@ -246,13 +232,21 @@ public class MainActivity extends Activity {
             keyboardContainer.setScaleX(savedKeyboardScale);
             keyboardContainer.setScaleY(savedKeyboardScale);
         }
-        applySidebarScale(savedSidebarScale);
-        refreshSubKeyState();
+        if (sidebarMenu != null) {
+            sidebarMenu.applyScale(SkyKeyConfig.getSidebarScale(this));
+            sidebarMenu.refreshLabels();
+        }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (BackgroundColorDialog.handleResult(this, requestCode, resultCode, data)) {
+            cachedBgBitmap = null;
+            cachedBgPath = null;
+            onSidebarConfigChanged();
+            return;
+        }
         if (requestCode == REQ_PICK_BG_IMAGE && resultCode == RESULT_OK && data != null && data.getData() != null) {
             saveBgImageFromUri(data.getData());
             bgMediaType = 1;
@@ -561,22 +555,45 @@ public class MainActivity extends Activity {
     }
 
     private void initSidebar() {
-        View sidebar = findViewById(R.id.sidebar);
-        findViewById(R.id.btn_menu).setOnClickListener(v -> {
-            sidebar.setVisibility(sidebar.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
-        });
+        sidebarMenu = new SidebarMenu(this, R.id.sidebar, R.id.sub_sidebar_key,
+                new SidebarMenu.Callback() {
+                    @Override public void onConfigChanged() { onSidebarConfigChanged(); }
+                    @Override public void onResize(float keyScale, float sidebarScale) {
+                        savedKeyboardScale = keyScale;
+                        View kc = findViewById(R.id.keyboard_container);
+                        if (kc != null) { kc.setScaleX(keyScale); kc.setScaleY(keyScale); }
+                    }
+                    @Override public float getKeyboardScale() { return savedKeyboardScale; }
+                    @Override public void onRebuildMedia() { rebuildBgMedia(); }
+                });
+        sidebarMenu.addItem("节拍器", android.R.drawable.ic_menu_recent_history, this::showMetronomeDialog);
+        sidebarMenu.addItem("编曲", android.R.drawable.ic_menu_edit,
+                () -> startActivity(new android.content.Intent(this, ArrangerActivity.class)));
+        sidebarMenu.addItem("练习", android.R.drawable.ic_media_play, () -> startActivity(new android.content.Intent(this, PracticeActivity.class)));
 
-        findViewById(R.id.btn_instrument).setOnClickListener(v -> showInstrumentDialog());
-        findViewById(R.id.btn_key).setOnClickListener(v -> showKeyDialog());
-        findViewById(R.id.btn_resize).setOnClickListener(v -> showResizeDialog());
-        findViewById(R.id.btn_bg_color).setOnClickListener(v -> showBackgroundColorPicker());
-        findViewById(R.id.btn_synth).setOnClickListener(v -> showSynthSettings());
-        findViewById(R.id.btn_metronome).setOnClickListener(v -> showMetronomeDialog());
-        View btnArranger = findViewById(R.id.btn_arranger);
-        if (btnArranger != null) {
-            btnArranger.setOnClickListener(v -> startActivity(new android.content.Intent(this, ArrangerActivity.class)));
-        }
+        findViewById(R.id.btn_menu).setOnClickListener(v -> sidebarMenu.toggle());
     }
+
+    private void onSidebarConfigChanged() {
+        currentInstrumentMode = SkyKeyConfig.getInstrumentMode(this);
+        currentTranspose = SkyKeyConfig.getTranspose(this);
+        currentOctaveShift = SkyKeyConfig.getOctaveShift(this);
+        currentThemeColor = SkyKeyConfig.getThemeColor(this);
+        currentKeyBgColor = SkyKeyConfig.getKeyBgColor(this);
+        currentBgColor = SkyKeyConfig.getBgColor(this);
+        bgMediaType = SkyKeyConfig.getBgMediaType(this);
+        synthWaveform = SkyKeyConfig.getSynthWaveform(this);
+        synthAttackTime = SkyKeyConfig.getSynthAttack(this);
+        synthDecayTime = SkyKeyConfig.getSynthDecay(this);
+        synthDetune = SkyKeyConfig.getSynthDetune(this);
+        synthVibrato = SkyKeyConfig.getSynthVibrato(this);
+        applyMainRootBackground();
+        applyKeyboardColor(currentThemeColor);
+        applyKeyboardBgColor(currentKeyBgColor);
+        if (sidebarMenu != null) sidebarMenu.refreshLabels();
+    
+        if (sidebarMenu != null) sidebarMenu.refreshColors();
+}
 
     private void applyDarkSpinner(final Spinner spinner, String[] items) {
         if (spinner == null) return;
@@ -825,8 +842,8 @@ public class MainActivity extends Activity {
         SeekBar seekBarScale = new SeekBar(this);
         seekBarScale.setMax(200);
         seekBarScale.setProgress((int) (savedKeyboardScale * 100));
-        seekBarScale.setProgressDrawable(getResources().getDrawable(R.drawable.sb_track));
-        seekBarScale.setThumb(getResources().getDrawable(R.drawable.sb_thumb));
+        seekBarScale.setProgressDrawable(getResources().getDrawable(R.drawable.sb_track, getTheme()));
+        seekBarScale.setThumb(getResources().getDrawable(R.drawable.sb_thumb, getTheme()));
         layout.addView(seekBarScale);
 
         final TextView tvSideVal = new TextView(this);
@@ -839,8 +856,8 @@ public class MainActivity extends Activity {
         SeekBar seekBarFont = new SeekBar(this);
         seekBarFont.setMax(200);
         seekBarFont.setProgress((int) (savedSidebarScale * 100));
-        seekBarFont.setProgressDrawable(getResources().getDrawable(R.drawable.sb_track));
-        seekBarFont.setThumb(getResources().getDrawable(R.drawable.sb_thumb));
+        seekBarFont.setProgressDrawable(getResources().getDrawable(R.drawable.sb_track, getTheme()));
+        seekBarFont.setThumb(getResources().getDrawable(R.drawable.sb_thumb, getTheme()));
         layout.addView(seekBarFont);
 
         View keyboardContainer = findViewById(R.id.keyboard_container);
@@ -1081,6 +1098,24 @@ public class MainActivity extends Activity {
             return scaled;
         }
         return bm;
+    }
+
+    private void rebuildBgMedia() {
+        stopBgVideo();
+        bgMediaType = SkyKeyConfig.getBgMediaType(this);
+        TextureView tex = findViewById(R.id.bg_video_texture);
+        if (tex != null) {
+            tex.setSurfaceTextureListener(null);
+            tex.setVisibility(View.GONE);
+        }
+        ImageView imageLayer = findViewById(R.id.bg_image_layer);
+        if (imageLayer != null) {
+            imageLayer.setImageBitmap(null);
+            imageLayer.setVisibility(View.GONE);
+        }
+        cachedBgBitmap = null;
+        cachedBgPath = null;
+        applyMainRootBackground();
     }
 
     private void applyMainRootBackground() {

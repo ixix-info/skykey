@@ -132,6 +132,91 @@ public class Arrangement {
      * [YHN] 表示同一步和弦
      * 空格、换行、| 仅为排版，忽略
      */
+        public static Arrangement fromSkyStudioTxt(String text) {
+        Arrangement arr = new Arrangement();
+        arr.name = "skystudio";
+        arr.bpm = 120;
+        arr.stepsPerBeat = 4;
+
+        if (text == null || text.trim().isEmpty()) return arr;
+
+        String normalized = text.replace("\r\n", "\n").replace("\r", "\n");
+        String[] lines = normalized.split("\n", -1);
+        int startLine = 0;
+
+        if (lines.length > 0 && lines[0].trim().startsWith("<DontCopyThisLine>")) {
+            String header = lines[0].trim().substring("<DontCopyThisLine>".length()).trim();
+            String[] parts = header.split("\\s+");
+            if (parts.length > 0) {
+                try {
+                    int bpm = Integer.parseInt(parts[0]);
+                    if (bpm >= 40) arr.bpm = bpm;
+                } catch (NumberFormatException ignored) {}
+            }
+            startLine = 1;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = startLine; i < lines.length; i++) {
+            sb.append(lines[i]).append(' ');
+        }
+        String[] tokens = sb.toString().trim().split("\\s+");
+
+        int step = 0;
+        for (String token : tokens) {
+            if (token == null || token.isEmpty()) continue;
+            if (token.equals(".")) {
+                step++;
+                continue;
+            }
+            int len = token.length();
+            if (len < 2 || (len % 2) != 0) {
+                step++;
+                continue;
+            }
+            java.util.List<Integer> notes = new java.util.ArrayList<>();
+            for (int i = 0; i < len; i += 2) {
+                char letter = Character.toUpperCase(token.charAt(i));
+                char digit = token.charAt(i + 1);
+                if (letter < 'A' || letter > 'C') continue;
+                if (digit < '1' || digit > '5') continue;
+                int row = letter - 'A';
+                int col = digit - '1';
+                notes.add(row * 5 + col);
+            }
+            for (int note : notes) {
+                arr.notes.add(new ArrNote(note, step, 1));
+            }
+            step++;
+        }
+
+        arr.sortNotes();
+
+        // 换算：Sky Studio 的 BPM 视为每分钟步数，换算到 SkyKey 支持网格/BPM 范围
+        // 默认 1/16（spb=4）；越界时在 {1,2,4,8} 中调整
+        int bpmRaw = arr.bpm;
+        int spbNew = 4;
+        int bpmNew = (int) Math.round(bpmRaw / 4.0);
+        if (bpmNew > 240) {
+            spbNew = 8;
+            bpmNew = (int) Math.round(bpmRaw / 8.0);
+        }
+        if (bpmNew > 240) bpmNew = 240;
+        if (bpmNew < 40) {
+            spbNew = 2;
+            bpmNew = (int) Math.round(bpmRaw / 2.0);
+        }
+        if (bpmNew < 40) {
+            spbNew = 1;
+            bpmNew = bpmRaw;
+        }
+        if (bpmNew < 40) bpmNew = 40;
+        arr.bpm = bpmNew;
+        arr.stepsPerBeat = spbNew;
+
+        return arr;
+    }
+
     public static Arrangement fromTextScore(String text) {
         Arrangement arr = new Arrangement();
         int cursor = 0;

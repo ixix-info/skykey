@@ -54,6 +54,16 @@
                 android:text="列表背景"
                 android:textColor="#B0B0B0"
                 android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tab_target_menu"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="菜单栏"
+                android:textColor="#B0B0B0"
+                android:textSize="12sp" />
         </LinearLayout>
     </FrameLayout>
 
