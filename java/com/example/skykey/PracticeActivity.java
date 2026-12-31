@@ -735,6 +735,13 @@ public class PracticeActivity extends Activity {
         btnPick.setOnClickListener(v -> pickImportFile());
         content.addView(btnPick);
 
+        Button btnNet = DarkUiHelper.makeMenuButton(this, "从网络导入 (URL / 自定义索引)");
+        btnNet.setOnClickListener(v -> {
+            if (importDialog != null) { importDialog.dismiss(); importDialog = null; }
+            NetworkImportDialog.show(this, (contentText, sourceUrl) -> importText(contentText));
+        });
+        content.addView(btnNet);
+
         final EditText et = new EditText(this);
         et.setTextColor(Color.WHITE);
         et.setHintTextColor(Color.parseColor("#8A94A6"));

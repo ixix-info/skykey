@@ -2515,6 +2515,13 @@ public class ArrangerActivity extends Activity {
         btnPickFile.setOnClickListener(v -> pickTxtFile());
         content.addView(btnPickFile, matchWrapWithTop(6));
 
+        Button btnNetImport = makeDarkButton("从网络导入 (URL / 自定义索引)", false);
+        btnNetImport.setOnClickListener(v -> {
+            closeImportDialogIfOpen();
+            NetworkImportDialog.show(this, (contentText, sourceUrl) -> importFromText(contentText));
+        });
+        content.addView(btnNetImport, matchWrapWithTop(6));
+
         final EditText et = makeDarkEditText(true);
         et.setHint("粘贴文本谱，或 Sky Studio txt 内容");
         et.setText(current.toTextScore());
