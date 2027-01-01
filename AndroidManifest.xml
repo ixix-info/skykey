@@ -4,12 +4,13 @@
     android:versionCode="2"
     android:versionName="2.0.0">
 
-    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="31" />
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="31" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:icon="@drawable/ic_app_icon"
         android:label="SkyKey"
+        android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity

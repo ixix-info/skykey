@@ -7,7 +7,9 @@ import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -28,36 +30,36 @@ public final class NetworkImportDialog {
 
         final LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        int padH = DarkUiHelper.dp(activity, 14);
-        root.setPadding(padH, DarkUiHelper.dp(activity, 6), padH, DarkUiHelper.dp(activity, 6));
+        int padH = DarkUiHelper.dp(activity, 12);
+        root.setPadding(padH, DarkUiHelper.dp(activity, 4), padH, DarkUiHelper.dp(activity, 4));
 
         TextView tip = new TextView(activity);
         tip.setText("请确保你拥有该曲谱的使用/分发授权；SkyKey 不内置任何第三方共享曲库。");
         tip.setTextColor(Color.parseColor("#B8C0CC"));
         tip.setTextSize(11);
-        tip.setLineSpacing(0, 1.15f);
-        root.addView(tip, lp(activity, 0, 8));
+        tip.setLineSpacing(0, 1.1f);
+        root.addView(tip, lp(activity, 0, 6));
 
         final EditText etUrl = new EditText(activity);
         styleEdit(activity, etUrl);
-        etUrl.setHint("谱面直链（.txt/.json/.xml；支持 Sky Studio JSON、ABC1/5、MusicXML）");
-        root.addView(etUrl, lp(activity, 6, 0));
+        etUrl.setHint("谱面直链（.txt/.json/.xml）");
+        root.addView(etUrl, lp(activity, 4, 0));
 
         final Button btnFetch = DarkUiHelper.makeMenuButton(activity, "下载并导入谱面");
-        root.addView(btnFetch, lp(activity, 6, 0));
+        root.addView(btnFetch, lp(activity, 4, 0));
 
         final TextView indexTitle = new TextView(activity);
         indexTitle.setText("自定义索引源（可选）");
         indexTitle.setTextColor(Color.WHITE);
         indexTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        indexTitle.setTextSize(13);
-        root.addView(indexTitle, lp(activity, 14, 4));
+        indexTitle.setTextSize(12);
+        root.addView(indexTitle, lp(activity, 10, 2));
 
         TextView indexHint = new TextView(activity);
-        indexHint.setText("索引 JSON 示例：{\"sheets\":[{\"name\":\"曲名\",\"author\":\"作者\",\"url\":\"直链\"}]}");
+        indexHint.setText("{\"sheets\":[{\"name\":\"曲名\",\"author\":\"作者\",\"url\":\"直链\"}]}");
         indexHint.setTextColor(Color.parseColor("#8A94A6"));
         indexHint.setTextSize(10);
-        root.addView(indexHint, lp(activity, 0, 6));
+        root.addView(indexHint, lp(activity, 0, 4));
 
         final EditText etIndex = new EditText(activity);
         styleEdit(activity, etIndex);
@@ -65,30 +67,32 @@ public final class NetworkImportDialog {
         root.addView(etIndex, lp(activity, 0, 0));
 
         final Button btnIndex = DarkUiHelper.makeMenuButton(activity, "加载索引");
-        root.addView(btnIndex, lp(activity, 6, 0));
-
-        final LinearLayout listBox = new LinearLayout(activity);
-        listBox.setOrientation(LinearLayout.VERTICAL);
-
-        final ScrollView listScroll = new ScrollView(activity);
-        listScroll.addView(listBox);
-        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, DarkUiHelper.dp(activity, 130));
-        listLp.setMargins(0, DarkUiHelper.dp(activity, 6), 0, 0);
-        listScroll.setLayoutParams(listLp);
-        root.addView(listScroll);
+        root.addView(btnIndex, lp(activity, 4, 0));
 
         final TextView status = new TextView(activity);
         status.setTextColor(Color.parseColor("#8A94A6"));
         status.setTextSize(11);
         status.setText("未连接");
-        root.addView(status, lp(activity, 8, 0));
+        root.addView(status, lp(activity, 6, 0));
+
+        final LinearLayout listBox = new LinearLayout(activity);
+        listBox.setOrientation(LinearLayout.VERTICAL);
 
         final ScrollView outer = new ScrollView(activity);
+        outer.setFillViewport(true);
         outer.addView(root);
 
         final AlertDialog dialog = DarkUiHelper.makeDarkDialog(activity, "从网络导入", outer,
                 null, null, "关闭");
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        }
+        outer.setFocusableInTouchMode(true);
+        outer.post(() -> {
+            outer.requestFocus();
+            outer.scrollTo(0, 0);
+        });
 
         btnFetch.setOnClickListener(v -> {
             final String url = etUrl.getText().toString().trim();
@@ -115,7 +119,7 @@ public final class NetworkImportDialog {
                     main.post(() -> {
                         if (activity.isFinishing() || activity.isDestroyed()) return;
                         btnFetch.setEnabled(true);
-                        status.setText("下载失败：" + e.getMessage());
+                        status.setText("下载失败：" + errMsg(e));
                     });
                 }
             }, "SkyKeyNetFetch").start();
@@ -130,6 +134,7 @@ public final class NetworkImportDialog {
             status.setText("加载索引…");
             btnIndex.setEnabled(false);
             listBox.removeAllViews();
+            removeFromParent(listBox);
             new Thread(() -> {
                 try {
                     final String raw = NetworkSheetFetcher.fetchText(url);
@@ -141,14 +146,28 @@ public final class NetworkImportDialog {
                             status.setText("索引为空或格式不正确");
                             return;
                         }
-                        status.setText("共 " + sheets.length() + " 首，点击条目下载导入");
-                        buildList(activity, listBox, sheets, status, dialog, callback, main);
+                        int count = buildList(activity, listBox, sheets, status, dialog, callback, main);
+                        if (count > 0) {
+                            if (listBox.getParent() == null) {
+                                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                                lp.setMargins(0, DarkUiHelper.dp(activity, 6), 0, 0);
+                                int idx = root.indexOfChild(status);
+                                if (idx >= 0) root.addView(listBox, idx, lp);
+                                else root.addView(listBox, lp);
+                            }
+                            status.setText("共 " + count + " 首，点击条目下载导入");
+                        } else {
+                            removeFromParent(listBox);
+                            status.setText("索引中没有可用条目（缺少 url）");
+                        }
                     });
                 } catch (final Exception e) {
                     main.post(() -> {
                         if (activity.isFinishing() || activity.isDestroyed()) return;
                         btnIndex.setEnabled(true);
-                        status.setText("索引加载失败：" + e.getMessage());
+                        status.setText("索引加载失败：" + errMsg(e));
                     });
                 }
             }, "SkyKeyNetIndex").start();
@@ -157,11 +176,18 @@ public final class NetworkImportDialog {
         return dialog;
     }
 
-    private static void buildList(final Activity activity, final LinearLayout listBox,
-                                  final JSONArray sheets, final TextView status,
-                                  final AlertDialog parent, final Callback callback,
-                                  final Handler main) {
+    private static void removeFromParent(View v) {
+        if (v.getParent() instanceof ViewGroup) {
+            ((ViewGroup) v.getParent()).removeView(v);
+        }
+    }
+
+    private static int buildList(final Activity activity, final LinearLayout listBox,
+                                 final JSONArray sheets, final TextView status,
+                                 final AlertDialog parent, final Callback callback,
+                                 final Handler main) {
         listBox.removeAllViews();
+        int added = 0;
         for (int i = 0; i < sheets.length(); i++) {
             final JSONObject o = sheets.optJSONObject(i);
             if (o == null) continue;
@@ -192,7 +218,7 @@ public final class NetworkImportDialog {
                         main.post(() -> {
                             if (activity.isFinishing() || activity.isDestroyed()) return;
                             b.setEnabled(true);
-                            status.setText("下载失败：" + e.getMessage());
+                            status.setText("下载失败：" + errMsg(e));
                         });
                     }
                 }, "SkyKeyNetFetch").start();
@@ -201,7 +227,13 @@ public final class NetworkImportDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             blp.setMargins(0, DarkUiHelper.dp(activity, 3), 0, 0);
             listBox.addView(b, blp);
+            added++;
         }
+        return added;
+    }
+
+    private static String errMsg(Exception e) {
+        return e.getMessage() == null ? e.toString() : e.getMessage();
     }
 
     private static JSONArray parseIndex(String raw) {
@@ -237,8 +269,8 @@ public final class NetworkImportDialog {
         et.setTextColor(Color.WHITE);
         et.setHintTextColor(Color.parseColor("#8A94A6"));
         et.setBackgroundColor(Color.parseColor("#1E2228"));
-        et.setPadding(DarkUiHelper.dp(a, 8), DarkUiHelper.dp(a, 8),
-                DarkUiHelper.dp(a, 8), DarkUiHelper.dp(a, 8));
+        et.setPadding(DarkUiHelper.dp(a, 8), DarkUiHelper.dp(a, 7),
+                DarkUiHelper.dp(a, 8), DarkUiHelper.dp(a, 7));
         et.setSingleLine(true);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         et.setTextSize(12);

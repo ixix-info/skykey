@@ -20,8 +20,9 @@ jobs:
 
       - name: 恢复签名文件
         run: |
-          # 从 GitHub Secrets 读取 Base64 并解码为你本地的 skykey.keystore
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > ~/skykey.keystore
+          test -s ~/skykey.keystore
+          chmod 600 ~/skykey.keystore
 
       - name: 手动配置 Android SDK
         run: |
@@ -40,11 +41,11 @@ jobs:
         run: |
           mkdir -p ~/android-sdk
           wget -q -O ~/android-sdk/android.jar https://mirrors.aliyun.com/android.googlesource.com/prebuilts/sdk/31/system/android.jar
+          test -s ~/android-sdk/android.jar
 
-      - name: 赋予执行权限并编译
+      - name: 编译 APK
         run: |
-          chmod +x build.sh
-          ./build.sh
+          python3 build.py --verbose
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4

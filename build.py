@@ -56,7 +56,7 @@ DEFAULT_CONFIG = {
     "build": {
         "verbose": False,
         "java_version": 8,
-        "min_api": 21,
+        "min_api": 26,
     },
     "dependencies": {
         "local_aars": [],

@@ -23,8 +23,8 @@ dname = "CN=SkyKey, OU=Dev, O=Dev, L=City, ST=State, C=CN"
 [build]
 verbose = false
 java_version = 8
-min_api = 21
+min_api = 26
 
 [dependencies]
 local_aars = []
-local_jars = []
+local_jars = ["libs/okhttp-3.12.13.jar", "libs/okio-1.15.0.jar"]
